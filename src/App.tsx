@@ -8,6 +8,7 @@ import {
 import ScrollHint from "./components/ScrollHint";
 import Testimonials from "./components/Testimonials";
 import Footer, { socials } from "./components/Footer";
+import ResumeExperience from "./components/ResumeExperience";
 
 /* ────────────────────────────────────────────
    TEXT SCRAMBLE HOOK
@@ -469,25 +470,9 @@ function Hero() {
         </motion.p>
 
         {/* CTA Buttons */}
-        <motion.div
-          className="mt-8 flex flex-wrap justify-center gap-4"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 2.2, duration: 0.5 }}
-        >
-          <a
-            href="#projects"
-            className="px-6 py-3 rounded-full bg-green-600 dark:bg-green-600 text-white text-sm font-semibold hover:bg-green-700 dark:hover:bg-green-700 transition-colors duration-300 shadow-lg shadow-green-600/20"
-          >
-            View My Work
-          </a>
-          <a
-            href="#contact"
-            className="px-6 py-3 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-300"
-          >
-            Get In Touch
-          </a>
-        </motion.div>
+        <div className="mt-8">
+          <ResumeExperience />
+        </div>
       </div>
 
       {/* Scroll indicator */}
