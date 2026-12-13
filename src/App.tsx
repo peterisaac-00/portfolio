@@ -1178,8 +1178,15 @@ function Projects() {
                         : undefined
                     }
                   >
-                   {/* Text content */}
-                   <div className="flex-1 min-w-0">
+                   {/* Reserved image area — projects are still coming soon,
+                       so keep the card geometry without loading an image. */}
+                    <div
+                      aria-hidden="true"
+                      className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-white/[0.06]"
+                    />
+
+                    {/* Text content */}
+                    <div className="flex-1 min-w-0">
                      {/* Status dot + name */}
                      <div className="flex items-center gap-2 mb-2">
                        <span className="w-2 h-2 rounded-full bg-green-400 group-hover:shadow-[0_0_8px_rgba(74,222,128,0.5)] transition-shadow" />
