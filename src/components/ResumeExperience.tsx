@@ -3,13 +3,16 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import "./ResumeExperience.css";
 
+const RESUME_URL = "/Peter_Isaac_CV.pdf";
+const RESUME_FILENAME = "Peter_Isaac_CV.pdf";
 const TERMINAL_MESSAGES = [
   "Initializing resume...",
-  "Preparing resume...",
-  "Status: coming soon.",
+  `Loading ${RESUME_FILENAME}`,
+  "File ready.",
 ];
 
 type ModalStage = "closed" | "loading" | "viewer";
+type PdfStatus = "checking" | "ready" | "error";
 
 export default function ResumeExperience() {
   const reduceMotion = useReducedMotion();
@@ -19,6 +22,7 @@ export default function ResumeExperience() {
   const [modalStage, setModalStage] = useState<ModalStage>("closed");
   const [completedMessages, setCompletedMessages] = useState<string[]>([]);
   const [activeMessage, setActiveMessage] = useState("");
+  const [pdfStatus, setPdfStatus] = useState<PdfStatus>("checking");
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
@@ -90,8 +94,8 @@ export default function ResumeExperience() {
   useEffect(() => {
     if (reduceMotion) return;
 
-    const entranceTimer = window.setTimeout(() => setEntered(true), 700);
-    const revealTimer = window.setTimeout(() => setRevealed(true), 1640);
+    const entranceTimer = window.setTimeout(() => setEntered(true), 2250);
+    const revealTimer = window.setTimeout(() => setRevealed(true), 3550);
 
     return () => {
       window.clearTimeout(entranceTimer);
@@ -104,6 +108,7 @@ export default function ResumeExperience() {
   const openResume = useCallback(() => {
     setCompletedMessages([]);
     setActiveMessage("");
+    setPdfStatus("checking");
     setModalStage("loading");
   }, []);
 
@@ -205,6 +210,31 @@ export default function ResumeExperience() {
     };
   }, [modalStage, reduceMotion]);
 
+  useEffect(() => {
+    if (modalStage !== "viewer") return;
+
+    const controller = new AbortController();
+
+    fetch(RESUME_URL, { method: "HEAD", signal: controller.signal })
+      .then((response) => {
+        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+        if (
+          !response.ok ||
+          (!contentType.includes("application/pdf") &&
+            !contentType.includes("application/octet-stream"))
+        ) {
+          throw new Error("Resume PDF is unavailable.");
+        }
+        setPdfStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setPdfStatus("error");
+      });
+
+    return () => controller.abort();
+  }, [modalStage]);
+
   return (
     <>
       <motion.div
@@ -216,7 +246,7 @@ export default function ResumeExperience() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{
-          delay: reduceMotion ? 0 : 0.7,
+          delay: reduceMotion ? 0 : 2.2,
           duration: reduceMotion ? 0 : 0.5,
         }}
       >
@@ -242,7 +272,9 @@ export default function ResumeExperience() {
           }}
           aria-label="View my resume"
         >
-          <span className="resume-orb__letters">Resume</span>
+          <span className="resume-orb__letters" aria-hidden="true">
+            CV
+          </span>
         </button>
         <a
           ref={contactLinkRef}
@@ -282,9 +314,24 @@ export default function ResumeExperience() {
                 <header className="resume-toolbar">
                   <h2 className="resume-toolbar__title" id="resume-dialog-title">
                     <span className="resume-toolbar__indicator" aria-hidden="true" />
-                    <span>Resume</span>
+                    <span title={RESUME_FILENAME}>{RESUME_FILENAME}</span>
                   </h2>
                   <div className="resume-toolbar__controls">
+                    {pdfStatus === "ready" ? (
+                      <a
+                        className="resume-download"
+                        href={RESUME_URL}
+                        download={RESUME_FILENAME}
+                      >
+                        <DownloadIcon />
+                        Download
+                      </a>
+                    ) : (
+                      <button className="resume-download" type="button" disabled>
+                        <DownloadIcon />
+                        Download
+                      </button>
+                    )}
                     <button
                       className="resume-close"
                       type="button"
@@ -321,12 +368,26 @@ export default function ResumeExperience() {
                   </div>
                 ) : (
                   <div className="resume-viewer">
-                    <div className="resume-viewer__message" role="status">
-                      <p className="resume-viewer__message-title">
-                        Resume coming soon
-                      </p>
-                      <p>The resume is being prepared and will be available here soon.</p>
-                    </div>
+                    {pdfStatus === "ready" ? (
+                      <iframe
+                        className="resume-viewer__frame"
+                        title={RESUME_FILENAME}
+                        src={`${RESUME_URL}#toolbar=0&navpanes=0`}
+                      />
+                    ) : (
+                      <div className="resume-viewer__message" role="status">
+                        <p className="resume-viewer__message-title">
+                          {pdfStatus === "checking"
+                            ? "Preparing the document..."
+                            : "Resume PDF not found"}
+                        </p>
+                        <p>
+                          {pdfStatus === "checking"
+                            ? "Checking that the PDF is available."
+                            : `Place your PDF at public/${RESUME_FILENAME} to enable the viewer and download.`}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </motion.section>
@@ -336,6 +397,24 @@ export default function ResumeExperience() {
         document.body
       )}
     </>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="15"
+      height="15"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M8 2.5v7m0 0 2.5-2.5M8 9.5 5.5 7M3 11v2h10v-2" />
+    </svg>
   );
 }
 
