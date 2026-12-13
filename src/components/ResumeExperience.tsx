@@ -216,7 +216,7 @@ export default function ResumeExperience() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{
-          delay: reduceMotion ? 0 : 1.5,
+          delay: reduceMotion ? 0 : 0.7,
           duration: reduceMotion ? 0 : 0.5,
         }}
       >
