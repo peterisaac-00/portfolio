@@ -2,6 +2,7 @@
   --resume-orb-width: 96px;
   --resume-orb-height: 46px;
   --resume-orb-half-height: 23px;
+  --resume-side-gap: calc(var(--resume-orb-width) / 2 + 0.5rem);
   --resume-dot-radius: 4.8px;
   --resume-button-spread: 32px;
   --resume-button-spread-negative: -32px;
@@ -25,10 +26,12 @@
 }
 
 .hero-actions__link--work {
+  margin-right: var(--resume-side-gap);
   transform: none;
 }
 
 .hero-actions__link--contact {
+  margin-left: var(--resume-side-gap);
   transform: none;
 }
 
@@ -362,6 +365,7 @@
     --resume-orb-width: 90px;
     --resume-orb-height: 44px;
     --resume-orb-half-height: 22px;
+    --resume-side-gap: 1rem;
     --resume-dot-radius: 4.2px;
     --resume-button-spread: 29px;
     --resume-button-spread-negative: -29px;
