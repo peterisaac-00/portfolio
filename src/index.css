@@ -45,9 +45,11 @@
   }
 }
 
+/* Keep one document scroll container. `overflow-x: hidden` on both
+   html and body can promote body to a second scroll container. */
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 html {

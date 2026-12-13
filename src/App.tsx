@@ -903,8 +903,6 @@ interface Project {
   tech: string[];
   github: string;
   demo: string;
-  image: string;
-  detailImages: string[];
 }
 
 const projects: Project[] = [
@@ -916,8 +914,6 @@ const projects: Project[] = [
     tech: ["Python", "Docker", "SQLite", "Git"],
     github: "https://github.com/peterisaac/flowengine",
     demo: "https://flowengine.demo.dev",
-    image: "/images/flowengine.jpg",
-    detailImages: ["/images/flowengine-detail.jpg"],
   },
   {
     name: "DataPipeline",
@@ -927,8 +923,6 @@ const projects: Project[] = [
     tech: ["Python", "MySQL", "Docker", "GitHub"],
     github: "https://github.com/peterisaac/datapipeline",
     demo: "https://datapipeline.demo.dev",
-    image: "/images/datapipeline.jpg",
-    detailImages: ["/images/datapipeline-detail.jpg"],
   },
   {
     name: "CloudVault",
@@ -938,8 +932,6 @@ const projects: Project[] = [
     tech: ["Flask (Python)", "SQLite", "Postman", "Git"],
     github: "https://github.com/peterisaac/cloudvault",
     demo: "https://cloudvault.demo.dev",
-    image: "/images/cloudvault.jpg",
-    detailImages: ["/images/cloudvault-detail.jpg"],
   },
   {
     name: "NetGuard",
@@ -949,8 +941,6 @@ const projects: Project[] = [
     tech: ["React", "Django (Python)", "Postman", "Docker"],
     github: "https://github.com/peterisaac/netguard",
     demo: "https://netguard.demo.dev",
-    image: "/images/netguard.jpg",
-    detailImages: ["/images/netguard-detail.jpg"],
   },
 ];
 
@@ -1048,46 +1038,10 @@ function ProjectModal({
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-6">
-          {/* Main image — CSS (w-full + fixed h-*) already reserves the
-              box; width/height attrs only prevent reflow before CSS paints. */}
-          <div className="rounded-2xl overflow-hidden border border-white/[0.06]">
-            <img
-              src={project.image}
-              alt={project.name}
-              loading="lazy"
-              decoding="async"
-              width={832}
-              height={256}
-              className="w-full h-48 sm:h-64 object-cover"
-            />
-          </div>
-
           {/* Full description */}
           <p className="text-gray-300 text-sm leading-relaxed">
             {project.fullDesc}
           </p>
-
-          {/* Detail images */}
-          {project.detailImages.length > 0 && (
-            <div className="grid sm:grid-cols-2 gap-4">
-              {project.detailImages.map((img, i) => (
-                <div
-                  key={i}
-                  className="rounded-2xl overflow-hidden border border-white/[0.06]"
-                >
-                  <img
-                    src={img}
-                    alt={`${project.name} screenshot ${i + 1}`}
-                    loading="lazy"
-                    decoding="async"
-                    width={400}
-                    height={192}
-                    className="w-full h-40 sm:h-48 object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
 
           {/* Tech stack */}
           <div>
@@ -1224,30 +1178,6 @@ function Projects() {
                         : undefined
                     }
                   >
-                   {/* Project image — softer treatment than the text so
-                       colors/shapes stay recognizable under the same
-                       parent blur (images survive light blur better;
-                       saturate/contrast pops it slightly forward). */}
-                    <div className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border border-white/[0.06]">
-                      <img
-                        src={p.image}
-                        alt={p.name}
-                        loading="lazy"
-                        decoding="async"
-                        width={112}
-                        height={112}
-                        className="w-full h-full object-cover aspect-square group-hover:scale-105 transition-transform duration-500"
-                        style={
-                          SHOW_COMING_SOON
-                            ? {
-                                filter:
-                                  "saturate(1.2) contrast(1.05) brightness(1.05)",
-                              }
-                            : undefined
-                        }
-                      />
-                    </div>
-
                    {/* Text content */}
                    <div className="flex-1 min-w-0">
                      {/* Status dot + name */}
