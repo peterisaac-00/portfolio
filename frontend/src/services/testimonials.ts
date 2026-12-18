@@ -78,7 +78,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     data = await res.json();
   } catch {
-    data = undefined;
+    if (res.ok) {
+      throw new ApiError(
+        res.status,
+        "The server returned an invalid response. Please try again."
+      );
+    }
   }
   if (!res.ok) {
     const message =
@@ -92,10 +97,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 /** Admin read — all testimonials regardless of status.
     Requires a valid admin session cookie (401 otherwise). */
-export function fetchTestimonials(): Promise<Testimonial[]> {
-  return request<Testimonial[]>("/api/testimonials", {
+export async function fetchTestimonials(): Promise<Testimonial[]> {
+  const data = await request<unknown>("/api/testimonials", {
     credentials: "include",
   });
+  if (!Array.isArray(data)) {
+    throw new ApiError(
+      502,
+      "The server returned an invalid response. Please try again."
+    );
+  }
+  return data as Testimonial[];
 }
 
 /** Public write — used by /feedback. The server validates
@@ -157,10 +169,16 @@ export function fetchApprovedTestimonials(): Promise<Testimonial[]> {
     Other failures throw so callers can show an error. */
 export async function checkAdminSession(): Promise<boolean> {
   try {
-    await request<{ authenticated: boolean }>("/api/admin/session", {
+    const data = await request<unknown>("/api/admin/session", {
       credentials: "include",
     });
-    return true;
+    if (!isRecord(data) || typeof data.authenticated !== "boolean") {
+      throw new ApiError(
+        502,
+        "The server returned an invalid response. Please try again."
+      );
+    }
+    return data.authenticated;
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) return false;
     throw err;

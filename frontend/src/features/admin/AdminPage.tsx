@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { motion } from "framer-motion";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import Footer from "../../components/Footer";
 import {
   ApiError,
@@ -21,9 +28,9 @@ import {
    never the dashboard. All reads/writes hit the shared
    Postgres-backed API; no admin decision happens in the
    browser. Deliberately reuses the portfolio's existing
-   tokens: max-w-5xl mx-auto px-6, "// ..." font-mono
+   tokens: max-w-5xl mx-auto px-4 sm:px-6, "// ..." font-mono
    labels, rounded-full pills, rounded-2xl bordered cards,
-   green-600 primary + green-200 secondary buttons.
+   emerald primary and secondary actions.
    No sidebar, no charts, no dashboard chrome.
    NOT linked from the public navbar.
    ──────────────────────────────────────────── */
@@ -70,14 +77,17 @@ function StatusBadge({ status }: { status: TestimonialStatus }) {
 
 function TopRow() {
   return (
-    <div className="flex items-center justify-between mb-10">
+    <div className="flex items-center justify-between gap-4 mb-8 sm:mb-10">
       <a
         href="/"
-        className="text-xs font-mono text-muted hover:text-green-700 dark:hover:text-green-400 transition-colors"
+        className="inline-flex min-h-11 items-center rounded-full pr-3 text-xs font-mono text-muted hover:text-green-700 dark:hover:text-green-400 transition-colors"
       >
         ← Back to portfolio
       </a>
-      <a href="/" className="font-mono text-lg tracking-tight">
+      <a
+        href="/"
+        className="inline-flex min-h-11 items-center rounded-full pl-3 font-mono text-lg tracking-tight"
+      >
         <span className="text-green-800 dark:text-green-400">{"<"}</span>
         <span className="font-semibold text-gray-900 dark:text-gray-100">Peter</span>
         <span className="text-green-800 dark:text-green-400">{" />"}</span>
@@ -87,6 +97,7 @@ function TopRow() {
 }
 
 export default function AdminPage() {
+  const reduceMotion = useReducedMotion();
   // null = session still being checked; never render the
   // dashboard until the server confirms who we are.
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -104,6 +115,62 @@ export default function AdminPage() {
   } | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState("");
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement>>>({});
+  const confirmationButtonsRef = useRef(new Map<string, HTMLButtonElement>());
+  const confirmationTargetRef = useRef<{
+    id: string;
+    action: "reject" | "delete";
+  } | null>(null);
+  const confirmationHeadingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    if (confirm) confirmationHeadingRef.current?.focus();
+  }, [confirm]);
+
+  const selectTab = (nextTab: Tab) => {
+    setTab(nextTab);
+    setConfirm(null);
+    setActionError(null);
+    setActionNotice("");
+  };
+
+  const handleTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentTab: Tab
+  ) => {
+    const currentIndex = TABS.indexOf(currentTab);
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % TABS.length;
+    if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + TABS.length) % TABS.length;
+    if (event.key === "Home") nextIndex = 0;
+    if (event.key === "End") nextIndex = TABS.length - 1;
+    if (nextIndex === null) return;
+
+    event.preventDefault();
+    const nextTab = TABS[nextIndex];
+    selectTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  };
+
+  const beginConfirmation = (
+    id: string,
+    action: "reject" | "delete"
+  ) => {
+    confirmationTargetRef.current = { id, action };
+    setConfirm({ id, action });
+  };
+
+  const dismissConfirmation = () => {
+    const target = confirmationTargetRef.current;
+    setConfirm(null);
+    window.requestAnimationFrame(() => {
+      if (!target) return;
+      confirmationButtonsRef.current
+        .get(`${target.id}:${target.action}`)
+        ?.focus();
+    });
+  };
 
   const load = async () => {
     setLoading(true);
@@ -248,6 +315,14 @@ export default function AdminPage() {
         prev.map((t) => (t.id === id ? updated : t))
       );
       setConfirm(null);
+      setActionNotice(
+        next === "approved"
+          ? "Testimonial approved."
+          : next === "rejected"
+            ? "Testimonial rejected."
+            : "Testimonial updated."
+      );
+      window.requestAnimationFrame(() => tabRefs.current[tab]?.focus());
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setAuthed(false);
@@ -271,6 +346,8 @@ export default function AdminPage() {
       await deleteTestimonial(id);
       setItems((prev) => prev.filter((t) => t.id !== id));
       setConfirm(null);
+      setActionNotice("Testimonial deleted.");
+      window.requestAnimationFrame(() => tabRefs.current[tab]?.focus());
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setAuthed(false);
@@ -305,14 +382,17 @@ export default function AdminPage() {
   if (authed === false) {
     return (
       <main className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased min-h-screen">
-        <div className="max-w-5xl mx-auto px-6 pt-8 pb-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 sm:pb-20">
           <TopRow />
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="max-w-sm mx-auto mt-16 p-8 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900"
+            transition={{ duration: reduceMotion ? 0 : 0.4 }}
+            className="max-w-sm mx-auto mt-10 sm:mt-16 p-5 sm:p-8 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900"
           >
+            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
+              {"// admin"}
+            </p>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
               Admin sign in
             </h1>
@@ -346,7 +426,7 @@ export default function AdminPage() {
               <button
                 type="submit"
                 disabled={loginBusy || password.length === 0}
-                className="w-full px-5 py-3 rounded-full bg-green-700 dark:bg-green-700 text-white text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-600 transition-colors duration-300 disabled:opacity-50"
+                className="w-full min-h-11 px-5 py-3 rounded-full bg-green-700 dark:bg-green-700 text-white text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-600 transition-colors duration-200 disabled:opacity-50"
               >
                 {loginBusy ? "Signing in…" : "Sign in"}
               </button>
@@ -358,37 +438,68 @@ export default function AdminPage() {
     );
   }
 
+  if (authed === null && !loading) {
+    return (
+      <main className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased min-h-screen">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 sm:pb-20">
+          <TopRow />
+          <div className="max-w-xl mx-auto mt-10 sm:mt-16 p-6 sm:p-8 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900">
+            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
+              {"// error"}
+            </p>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+              Couldn't load testimonials
+            </h1>
+            <p className="text-muted text-sm leading-relaxed mb-6">
+              {error ?? "Couldn't load testimonials. Check your connection and try again."}
+            </p>
+            <button
+              onClick={() => void load()}
+              className="min-h-11 px-5 py-2.5 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+        <Footer />
+      </main>
+    );
+  }
+
   return (
     <main className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased min-h-screen">
-      <div className="max-w-5xl mx-auto px-6 pt-8 pb-20">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 sm:pb-20">
         <TopRow />
 
         {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8"
+          transition={{ duration: reduceMotion ? 0 : 0.4 }}
+          className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-8 sm:mb-9"
         >
           <div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-2">
+            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
+              {"// admin"}
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900 dark:text-gray-100 mb-2">
               Testimonials Admin
             </h1>
-            <p className="text-muted text-[15px] leading-relaxed">
+            <p className="text-muted text-[15px] leading-relaxed max-w-prose">
               Review and manage client feedback.
             </p>
           </div>
           <div className="flex items-center gap-3 self-start sm:self-auto">
             <span
-              className="inline-flex items-center text-xs font-mono text-green-700 dark:text-green-400 bg-green-50 dark:bg-gray-900 px-3 py-1.5 rounded-full border border-green-100 dark:border-green-900"
+              className="inline-flex min-h-9 items-center text-xs font-mono tabular-nums text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/50 px-3.5 py-1.5 rounded-full border border-green-100 dark:border-green-900/80"
               aria-live="polite"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400 mr-2" />
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400 mr-2" aria-hidden="true" />
               {counts.pending} Pending
             </span>
             <button
               onClick={handleLogout}
-              className="text-xs font-mono text-muted hover:text-green-700 dark:hover:text-green-400 transition-colors"
+              className="min-h-11 rounded-full px-3 text-xs font-mono text-muted hover:text-green-700 dark:hover:text-green-400 transition-colors"
             >
               Sign out
             </button>
@@ -397,28 +508,34 @@ export default function AdminPage() {
 
         {/* Tabs */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="flex flex-wrap gap-2.5 mb-4"
+          transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.08 }}
+          className="flex flex-wrap gap-2 mb-5"
           role="tablist"
           aria-label="Testimonial status"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && confirm) dismissConfirmation();
+          }}
         >
           {TABS.map((t) => {
             const active = tab === t;
             return (
               <button
                 key={t}
+                id={`testimonial-tab-${t}`}
+                ref={(element) => {
+                  if (element) tabRefs.current[t] = element;
+                }}
                 role="tab"
                 aria-selected={active}
-                onClick={() => {
-                  setTab(t);
-                  setConfirm(null);
-                  setActionError(null);
-                }}
-                className={`px-4 py-2 rounded-full text-sm font-medium border transition-all duration-300 capitalize ${
+                aria-controls="testimonial-panel"
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(event) => handleTabKeyDown(event, t)}
+                onClick={() => selectTab(t)}
+                className={`min-h-11 px-4 rounded-full text-sm font-medium border transition-colors duration-200 capitalize ${
                   active
-                    ? "bg-green-700 dark:bg-green-700 text-white border-green-700"
+                    ? "bg-green-700 dark:bg-green-500 text-white dark:text-gray-950 border-green-700 dark:border-green-500"
                     : "bg-white dark:bg-gray-950 text-slate-700 dark:text-slate-300 border-green-200 dark:border-green-900 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400"
                 }`}
               >
@@ -433,19 +550,29 @@ export default function AdminPage() {
           })}
         </motion.div>
 
+        <div
+          id="testimonial-panel"
+          role="tabpanel"
+          aria-labelledby={`testimonial-tab-${tab}`}
+          tabIndex={0}
+          className="rounded-2xl outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800 dark:focus-visible:outline-green-300"
+        >
         {actionError && (
           <p className="text-xs font-mono text-red-500 dark:text-red-400 mb-4" role="alert">
             {actionError}
           </p>
         )}
+        <p className="sr-only" role="status" aria-live="polite">
+          {actionNotice}
+        </p>
 
         {/* Body states */}
         {loading ? (
-          <div className="space-y-4" aria-label="Loading testimonials">
+          <div className="space-y-4" aria-label="Loading testimonials" role="status">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="p-5 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 animate-pulse"
+                className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 animate-pulse"
               >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-10 h-10 rounded-full bg-green-50 dark:bg-gray-800" />
@@ -467,13 +594,13 @@ export default function AdminPage() {
             <p className="text-muted text-sm mb-6">{error}</p>
             <button
               onClick={() => void load()}
-              className="px-5 py-2.5 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-300"
+              className="min-h-11 px-5 py-2.5 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-200"
             >
               Try again
             </button>
           </div>
         ) : visible.length === 0 ? (
-          <div className="p-12 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 text-center">
+          <div className="p-8 sm:p-12 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 text-center">
             <p className="text-gray-900 dark:text-gray-100 font-semibold mb-2">
               {emptyCopy[tab].title}
             </p>
@@ -487,88 +614,97 @@ export default function AdminPage() {
               return (
                 <motion.article
                   key={t.id}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: Math.min(i * 0.06, 0.3) }}
-                  className="p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900 hover:shadow-md transition-all duration-300"
+                  transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : Math.min(i * 0.05, 0.2) }}
+                  className="rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-emerald-900/80 transition-colors duration-200 hover:border-green-200 dark:hover:border-emerald-700/80"
                 >
-                  {/* Identity */}
-                  <div className="flex flex-wrap items-center gap-3 mb-5">
-                    <span className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center text-green-700 dark:text-green-400 font-mono text-xs font-bold shrink-0">
-                      {t.avatar}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-gray-900 dark:text-gray-100 font-semibold text-[15px] leading-tight truncate">
-                        {t.name}
-                      </p>
-                      <p className="text-xs text-muted truncate">
-                        {[t.company, formatDate(t.createdAt)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    <StatusBadge status={t.status} />
-                  </div>
-
-                  {/* Ratings */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 mb-5">
-                    {[
-                      { label: "Overall Experience", value: t.overallRating },
-                      { label: "Professionalism", value: t.professionalismRating },
-                      { label: "Work Quality", value: t.qualityRating },
-                      { label: "Communication", value: t.communicationRating },
-                    ].map((r) => (
-                      <div
-                        key={r.label}
-                        className="flex items-center justify-between gap-3"
-                      >
-                        <span className="text-[11px] font-mono text-muted uppercase tracking-widest">
-                          {r.label}
-                        </span>
-                        <Stars value={r.value} label={r.label} />
+                  <div className="p-5 sm:p-7">
+                    {/* Identity */}
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-6">
+                      <span className="w-12 h-12 rounded-full bg-green-100 dark:bg-emerald-950 flex items-center justify-center text-green-800 dark:text-green-300 font-mono text-sm font-bold ring-1 ring-inset ring-green-200 dark:ring-emerald-800 shrink-0">
+                        {t.avatar}
+                      </span>
+                      <div className="flex-1 min-w-[8rem]">
+                        <p className="text-gray-900 dark:text-gray-100 font-semibold text-base leading-tight">
+                          {t.name}
+                        </p>
+                        <p className="mt-1 text-xs text-muted">
+                          {[t.company, formatDate(t.createdAt)]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
                       </div>
-                    ))}
-                  </div>
+                      <StatusBadge status={t.status} />
+                    </div>
 
-                  {/* Feedback */}
-                  <p className="text-[11px] font-mono text-muted uppercase tracking-widest mb-2">
-                    Client Feedback
-                  </p>
-                  <p className="text-slate-700 dark:text-slate-300 text-[15px] leading-relaxed mb-2">
-                    {t.message}
-                  </p>
-                  <p className="text-xs font-mono text-muted mb-5">
-                    {t.recommend
-                      ? "✓ Recommends working together"
-                      : "○ Did not recommend"}
-                  </p>
+                    {/* Feedback */}
+                    <section className="mb-6" aria-label="Client feedback">
+                      <p className="text-[11px] font-mono text-green-800 dark:text-green-300 uppercase tracking-[0.12em] mb-3">
+                        Client Feedback
+                      </p>
+                      <blockquote className="text-gray-800 dark:text-gray-100 text-lg sm:text-xl leading-relaxed font-medium break-words">
+                        {t.message}
+                      </blockquote>
+                      <p className="mt-4 text-xs font-mono text-muted">
+                        {t.recommend
+                          ? "✓ Recommends working together"
+                          : "○ Did not recommend"}
+                      </p>
+                    </section>
+
+                    {/* Ratings */}
+                    <section
+                      aria-label="Testimonial ratings"
+                      className="grid grid-cols-2 gap-x-4 gap-y-4 border-y border-gray-100 dark:border-gray-800 py-4 sm:py-5"
+                    >
+                      {[
+                        { label: "Overall Experience", value: t.overallRating },
+                        { label: "Professionalism", value: t.professionalismRating },
+                        { label: "Work Quality", value: t.qualityRating },
+                        { label: "Communication", value: t.communicationRating },
+                      ].map((r) => (
+                        <div key={r.label} className="min-w-0">
+                          <span className="block min-h-8 text-[10px] sm:text-[11px] font-mono text-muted uppercase tracking-wider leading-snug">
+                            {r.label}
+                          </span>
+                          <Stars value={r.value} label={r.label} />
+                        </div>
+                      ))}
+                    </section>
 
                   {/* Actions */}
                   {t.status === "pending" && !isConfirming && (
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-2.5 pt-5">
                       <button
                         disabled={isActing}
                         onClick={() => void runStatusChange(t.id, "approved")}
-                        className="px-5 py-2.5 rounded-full bg-green-700 dark:bg-green-700 text-white text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-600 transition-colors duration-300 disabled:opacity-50"
+                        className="min-h-11 px-5 rounded-full bg-green-700 dark:bg-green-500 text-white dark:text-gray-950 text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-400 transition-colors duration-200 disabled:opacity-50"
                       >
                         {isActing ? "Approving…" : "Approve"}
                       </button>
                       <button
                         disabled={isActing}
-                        onClick={() =>
-                          setConfirm({ id: t.id, action: "reject" })
-                        }
-                        className="px-5 py-2.5 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-300 disabled:opacity-50"
+                        ref={(element) => {
+                          const key = `${t.id}:reject`;
+                          if (element) confirmationButtonsRef.current.set(key, element);
+                          else confirmationButtonsRef.current.delete(key);
+                        }}
+                        onClick={() => beginConfirmation(t.id, "reject")}
+                        className="min-h-11 px-5 rounded-full border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/50 transition-colors duration-200 disabled:opacity-50"
                       >
                         Reject
                       </button>
                       <button
                         disabled={isActing}
                         aria-label={`Delete feedback from ${t.name}`}
-                        onClick={() =>
-                          setConfirm({ id: t.id, action: "delete" })
-                        }
-                        className="px-5 py-2.5 rounded-full border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors duration-300 disabled:opacity-50"
+                        ref={(element) => {
+                          const key = `${t.id}:delete`;
+                          if (element) confirmationButtonsRef.current.set(key, element);
+                          else confirmationButtonsRef.current.delete(key);
+                        }}
+                        onClick={() => beginConfirmation(t.id, "delete")}
+                        className="min-h-11 px-5 rounded-full border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors duration-200 disabled:opacity-50"
                       >
                         Delete
                       </button>
@@ -576,21 +712,24 @@ export default function AdminPage() {
                   )}
 
                   {t.status === "approved" && !isConfirming && (
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-2.5 pt-5">
                       <button
                         disabled={isActing}
                         onClick={() => void runStatusChange(t.id, "rejected")}
-                        className="px-5 py-2.5 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-300 disabled:opacity-50"
+                        className="min-h-11 px-5 rounded-full border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-950/50 transition-colors duration-200 disabled:opacity-50"
                       >
                         {isActing ? "Working…" : "Unpublish"}
                       </button>
                       <button
                         disabled={isActing}
                         aria-label={`Delete feedback from ${t.name}`}
-                        onClick={() =>
-                          setConfirm({ id: t.id, action: "delete" })
-                        }
-                        className="px-5 py-2.5 rounded-full border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors duration-300 disabled:opacity-50"
+                        ref={(element) => {
+                          const key = `${t.id}:delete`;
+                          if (element) confirmationButtonsRef.current.set(key, element);
+                          else confirmationButtonsRef.current.delete(key);
+                        }}
+                        onClick={() => beginConfirmation(t.id, "delete")}
+                        className="min-h-11 px-5 rounded-full border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors duration-200 disabled:opacity-50"
                       >
                         Delete
                       </button>
@@ -598,18 +737,21 @@ export default function AdminPage() {
                   )}
 
                   {t.status === "rejected" && !isConfirming && tab === "rejected" && (
-                    <div className="space-y-3">
+                    <div className="pt-5 space-y-3">
                       <p className="text-xs font-mono text-muted">
                         {"Rejected — hidden from the public portfolio"}
                       </p>
-                      <div className="flex flex-wrap gap-3">
+                      <div className="flex flex-wrap gap-2.5">
                         <button
                           disabled={isActing}
                           aria-label={`Delete feedback from ${t.name}`}
-                          onClick={() =>
-                            setConfirm({ id: t.id, action: "delete" })
-                          }
-                          className="px-5 py-2.5 rounded-full border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors duration-300 disabled:opacity-50"
+                          ref={(element) => {
+                            const key = `${t.id}:delete`;
+                            if (element) confirmationButtonsRef.current.set(key, element);
+                            else confirmationButtonsRef.current.delete(key);
+                          }}
+                          onClick={() => beginConfirmation(t.id, "delete")}
+                          className="min-h-11 px-5 rounded-full border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors duration-200 disabled:opacity-50"
                         >
                           Delete
                         </button>
@@ -617,34 +759,45 @@ export default function AdminPage() {
                     </div>
                   )}
 
-                  {/* Inline confirmation (small, not a big modal) */}
                   {isConfirming && confirm && (
                     <div
-                      role="alertdialog"
+                      role="dialog"
+                      aria-modal="false"
                       aria-label={
                         confirm.action === "delete"
                           ? `Confirm deletion of feedback from ${t.name}`
                           : "Confirm rejection"
                       }
-                      className="mt-1 p-4 rounded-xl bg-green-50/60 dark:bg-gray-900 border border-green-100 dark:border-green-900"
+                      aria-describedby={confirm.action === "delete" ? `confirmation-description-${t.id}` : undefined}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          dismissConfirmation();
+                        }
+                      }}
+                      className="mt-5 p-4 sm:p-5 rounded-xl bg-gray-50 dark:bg-gray-900/80 border border-green-200 dark:border-emerald-800"
                     >
-                      <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-1">
+                      <h3
+                        id={`confirmation-title-${t.id}`}
+                        ref={confirmationHeadingRef}
+                        tabIndex={-1}
+                        className="text-sm text-slate-800 dark:text-slate-100 font-semibold mb-1 rounded-sm focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-green-800 dark:focus:outline-green-300"
+                      >
                         {confirm.action === "reject" &&
                           "Reject this testimonial?"}
                         {confirm.action === "delete" &&
                           `Delete feedback from ${t.name}?`}
-                      </p>
+                      </h3>
                       {confirm.action === "delete" && (
-                        <p className="text-xs font-mono text-muted mb-3">
+                        <p id={`confirmation-description-${t.id}`} className="text-xs font-mono text-muted mb-3">
                           This cannot be undone.
                         </p>
                       )}
-                      {confirm.action === "reject" && <div className="mb-3" />}
-                      <div className="flex flex-wrap gap-3">
+                      <div className="flex flex-wrap gap-2.5 mt-4">
                         <button
-                          onClick={() => setConfirm(null)}
+                          onClick={dismissConfirmation}
                           disabled={isActing}
-                          className="px-5 py-2 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-white dark:hover:bg-gray-800 transition-colors duration-300 disabled:opacity-50"
+                          className="min-h-11 px-5 rounded-full border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 text-sm font-semibold hover:bg-white dark:hover:bg-gray-800 transition-colors duration-200 disabled:opacity-50"
                         >
                           Cancel
                         </button>
@@ -652,7 +805,7 @@ export default function AdminPage() {
                           <button
                             onClick={() => void runStatusChange(t.id, "rejected")}
                             disabled={isActing}
-                            className="px-5 py-2 rounded-full bg-gray-900 dark:bg-gray-700 text-white text-sm font-semibold hover:bg-gray-800 dark:hover:bg-gray-600 transition-colors duration-300 disabled:opacity-50"
+                            className="min-h-11 px-5 rounded-full bg-amber-700 dark:bg-amber-500 text-white dark:text-gray-950 text-sm font-semibold hover:bg-amber-800 dark:hover:bg-amber-400 transition-colors duration-200 disabled:opacity-50"
                           >
                             {isActing ? "Rejecting…" : "Reject"}
                           </button>
@@ -663,7 +816,7 @@ export default function AdminPage() {
                             onClick={() => void runDelete(t.id)}
                             disabled={isActing}
                             aria-busy={isActing}
-                            className="px-5 py-2 rounded-full bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors duration-300 disabled:opacity-50"
+                            className="min-h-11 px-5 rounded-full bg-red-700 dark:bg-red-500 text-white dark:text-gray-950 text-sm font-semibold hover:bg-red-800 dark:hover:bg-red-400 transition-colors duration-200 disabled:opacity-50"
                           >
                             {isActing ? "Deleting…" : "Delete"}
                           </button>
@@ -671,13 +824,15 @@ export default function AdminPage() {
                       </div>
                     </div>
                   )}
+                  </div>
                 </motion.article>
               );
             })}
           </div>
         )}
+        </div>
 
-        <p className="mt-10 text-center text-xs font-mono text-muted">
+        <p className="mt-10 sm:mt-12 pt-5 border-t border-gray-100 dark:border-gray-800 text-center text-[11px] leading-relaxed font-mono text-muted">
           {"/* private — admin session verified server-side on every request */"}
         </p>
       </div>
