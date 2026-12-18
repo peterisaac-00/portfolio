@@ -313,9 +313,6 @@ export default function AdminPage() {
             transition={{ duration: 0.5 }}
             className="max-w-sm mx-auto mt-16 p-8 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900"
           >
-            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
-              {"// admin"}
-            </p>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
               Admin sign in
             </h1>
@@ -374,9 +371,6 @@ export default function AdminPage() {
           className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8"
         >
           <div>
-            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
-              {"// admin"}
-            </p>
             <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-2">
               Testimonials Admin
             </h1>
@@ -441,7 +435,6 @@ export default function AdminPage() {
 
         {actionError && (
           <p className="text-xs font-mono text-red-500 dark:text-red-400 mb-4" role="alert">
-            {"// "}
             {actionError}
           </p>
         )}
@@ -468,9 +461,6 @@ export default function AdminPage() {
           </div>
         ) : error ? (
           <div className="p-8 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 text-center">
-            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
-              {"// error"}
-            </p>
             <p className="text-gray-900 dark:text-gray-100 font-semibold mb-2">
               Couldn't load testimonials
             </p>
@@ -484,9 +474,6 @@ export default function AdminPage() {
           </div>
         ) : visible.length === 0 ? (
           <div className="p-12 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 text-center">
-            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
-              {"// " + tab}
-            </p>
             <p className="text-gray-900 dark:text-gray-100 font-semibold mb-2">
               {emptyCopy[tab].title}
             </p>
@@ -613,7 +600,7 @@ export default function AdminPage() {
                   {t.status === "rejected" && !isConfirming && tab === "rejected" && (
                     <div className="space-y-3">
                       <p className="text-xs font-mono text-muted">
-                        {"// rejected — hidden from the public portfolio"}
+                        {"Rejected — hidden from the public portfolio"}
                       </p>
                       <div className="flex flex-wrap gap-3">
                         <button

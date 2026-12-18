@@ -437,16 +437,6 @@ function Hero() {
           <span className="sr-only">Backend Developer</span>
         </motion.div>
 
-        {/* Comment line */}
-        <motion.p
-          className="mt-3 text-xs sm:text-sm font-mono text-slate-600 dark:text-slate-300"
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: reduceMotion ? 0 : 1.8, duration: reduceMotion ? 0 : 0.7 }}
-        >
-          {"// Building software that works beyond the demo."}
-        </motion.p>
-
         {/* CTA Buttons */}
         <div className="mt-8">
           <HeroActions />
@@ -480,9 +470,6 @@ function About() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7 }}
         >
-          <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
-            {"// about"}
-          </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-12">
             About Me
           </h2>
@@ -736,9 +723,6 @@ function Skills() {
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.7 }}
         >
-          <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
-            {"// skills"}
-          </p>
           {/* Heading + hint share a shrink-wrapped flex row (w-fit, no
               justify-between) so the hint always sits directly next to
               the heading text; it wraps below only if both truly don't
@@ -1201,9 +1185,6 @@ function Contact() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7 }}
         >
-          <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
-            {"// contact"}
-          </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
             Let's Connect
           </h2>

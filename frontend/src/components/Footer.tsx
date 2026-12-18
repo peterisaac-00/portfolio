@@ -54,10 +54,6 @@ export default function Footer() {
       transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeOut" }}
     >
       <div className="max-w-5xl mx-auto px-6 py-12">
-        <p className="text-xs font-mono text-emerald-800 dark:text-green-400 tracking-widest uppercase mb-8 text-center sm:text-left">
-          {"// footer"}
-        </p>
-
         <div className="flex flex-col sm:flex-row items-center justify-between gap-8">
           {/* Logo — consistent with Navigation */}
           <a href="/#home" className="inline-flex min-h-11 items-center font-mono text-lg tracking-tight shrink-0">
