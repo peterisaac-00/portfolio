@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import Footer from "../components/Footer";
+import Footer from "../../components/Footer";
 import {
   ApiError,
   adminLogin,
@@ -12,7 +12,7 @@ import {
   updateTestimonialStatus,
   type Testimonial,
   type TestimonialStatus,
-} from "../services/testimonials";
+} from "../../services/testimonials";
 
 /* ────────────────────────────────────────────
    /admin — private testimonials control panel.

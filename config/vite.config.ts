@@ -6,16 +6,19 @@ import { defineConfig } from "vite";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const frontendRoot = path.resolve(__dirname, "../frontend");
 
-// https://vite.dev/config/
 export default defineConfig({
+  root: frontendRoot,
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "src"),
+      "@": path.resolve(frontendRoot, "src"),
     },
   },
   build: {
+    outDir: path.resolve(__dirname, "../dist"),
+    emptyOutDir: true,
     sourcemap: false,
   },
 });

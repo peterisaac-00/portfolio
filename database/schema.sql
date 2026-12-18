@@ -1,7 +1,7 @@
 -- Canonical schema for the shared testimonials backend.
--- Applied automatically on first API call (see server/db.ts
+-- Applied automatically on first API call (see backend/server/database.ts
 -- ensureSchema), so manual migration is optional. Keep this
--- file in sync with SCHEMA_SQL in server/db.ts.
+-- file in sync with SCHEMA_SQL in backend/server/database.ts.
 
 CREATE TABLE IF NOT EXISTS testimonials (
   id TEXT PRIMARY KEY,

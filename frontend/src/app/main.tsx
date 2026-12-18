@@ -1,13 +1,13 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import "./styles/global.css";
+import "../styles/global.css";
 
 /* Route-based code splitting: each route loads only its own
    chunk, so visiting /feedback never downloads/parses the
    homepage/Admin bundles before the entrance animation. */
-const HomePage = lazy(() => import("./pages/home/HomePage"));
-const AdminPage = lazy(() => import("./pages/AdminPage"));
-const FeedbackPage = lazy(() => import("./pages/FeedbackPage"));
+const HomePage = lazy(() => import("../features/home/HomePage"));
+const AdminPage = lazy(() => import("../features/admin/AdminPage"));
+const FeedbackPage = lazy(() => import("../features/feedback/FeedbackPage"));
 
 /* Minimal pathname router — no new dependencies.
    "/" renders the public portfolio homepage.

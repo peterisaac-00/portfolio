@@ -15,14 +15,14 @@ colors:
   emerald-ink: "#022c22"
 typography:
   display:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif"
     fontWeight: 800
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Manrope, ui-sans-serif, system-ui, sans-serif"
     fontWeight: 400
     lineHeight: 1.65
   label-mono:
-    fontFamily: "JetBrains Mono, ui-monospace, monospace"
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
     fontWeight: 500
 rounded:
   sm: "6px"
@@ -70,7 +70,7 @@ The portfolio is a calm technical instrument rather than a conventional showcase
 The user feedback is calm and engineered. The most important work, contact path, and current status should remain immediately apparent; visual behavior should feel intentional rather than decorative.
 
 **Key Characteristics:**
-- Inter for readable structure; JetBrains Mono for technical labels and signature interactions.
+- Manrope for readable structure; IBM Plex Mono for technical labels and signature interactions.
 - Green is the identity accent, not a general decorative wash.
 - White/light and near-black/dark themes behave as two complete presentations, not as inversions of isolated elements.
 - Animation explains arrival, collision, selection, or state; it does not delay access to content.
@@ -95,17 +95,17 @@ Green, charcoal, and white form the incumbent palette. The dominant tone is neut
 
 **The Theme Rule.** Preserve equivalent contrast and hierarchy across light and dark preferences; dark mode is a complete theme, not a color swap.
 
-**The Atmosphere Rule.** Projects and Footer share a static vertical surface treatment. Light mode uses a near-white base with a low-opacity emerald glow and resolves to the original emerald-900 only in the empty bottom padding; dark mode retains the existing gray-950-to-emerald-950 gradient.
+**The Atmosphere Rule.** Projects and Footer share a static vertical surface treatment. Light mode uses a near-white base with a low-opacity emerald glow and a soft mint resolution; dark mode retains the existing gray-950-to-emerald-950 gradient.
 
 ## Typography
 
-**Display / Body / Label-Mono Fonts:** Inter for display and body copy, with JetBrains Mono for labels, technical language, counters, and the resume terminal.
+**Display / Body / Label-Mono Fonts:** Manrope for display and body copy, with IBM Plex Mono for labels, technical language, counters, and the resume terminal.
 
 ### Hierarchy
-- **Display** (Inter, 48-96px on desktop, 800 weight): Hero and decisive section identities.
-- **Headline** (Inter, 30-36px, 700 weight): Section headings.
-- **Body** (Inter, 15-18px, 400-500 weight, 1.65 line height): About copy and explanatory text.
-- **Label Mono** (JetBrains Mono, 11-14px, 500-700 weight): Technical labels, navigation metadata, chips, and status.
+- **Display** (Manrope, 48-96px on desktop, 800 weight): Hero and decisive section identities.
+- **Headline** (Manrope, 30-36px, 700 weight): Section headings.
+- **Body** (Manrope, 15-18px, 400-500 weight, 1.65 line height): About copy and explanatory text.
+- **Label Mono** (IBM Plex Mono, 11-14px, 500-700 weight): Technical labels, navigation metadata, chips, and status.
 
 ## Layout
 

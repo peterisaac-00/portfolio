@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ApiError, submitTestimonial } from "../services/testimonials";
+import { ApiError, submitTestimonial } from "../../services/testimonials";
 
 /* ────────────────────────────────────────────
    /feedback — private, unlisted client feedback page.
