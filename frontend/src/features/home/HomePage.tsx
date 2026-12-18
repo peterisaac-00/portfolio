@@ -453,37 +453,6 @@ function Hero() {
         </div>
       </div>
 
-      {/* Scroll indicator */}
-      <motion.div
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
-        initial={reduceMotion ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{
-          delay: reduceMotion ? 0 : 2.5,
-          duration: reduceMotion ? 0 : 0.3,
-        }}
-      >
-        <motion.div
-          animate={reduceMotion ? { y: 0 } : { y: [0, 8, 0] }}
-          transition={
-            reduceMotion
-              ? { duration: 0 }
-              : { repeat: Infinity, duration: 2, ease: "easeInOut" }
-          }
-        >
-          <div className="w-6 h-10 rounded-full border-2 border-green-300/60 flex justify-center pt-2">
-            <motion.div
-              className="w-1 h-2.5 bg-green-400 rounded-full"
-              animate={reduceMotion ? { opacity: 1 } : { opacity: [1, 0.3, 1] }}
-              transition={
-                reduceMotion
-                  ? { duration: 0 }
-                  : { repeat: Infinity, duration: 1.5 }
-              }
-            />
-          </div>
-        </motion.div>
-      </motion.div>
     </section>
   );
 }
