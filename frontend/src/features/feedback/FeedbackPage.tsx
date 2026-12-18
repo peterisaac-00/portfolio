@@ -516,11 +516,6 @@ export default function FeedbackPage() {
           Your feedback goes to review before appearing publicly.
         </p>
       </Reveal>
-      <Reveal delay={reduceMotion ? 0 : 0.4}>
-        <div className="mt-8 flex justify-center">
-          <BackToPortfolio variant="primary" />
-        </div>
-      </Reveal>
     </div>
   ) : (
     <form noValidate onSubmit={handleSubmit} aria-label="Feedback form">
@@ -853,24 +848,26 @@ export default function FeedbackPage() {
             itself only mounts after `expanded` and fades in.
             Conditional rendering keeps it unfocusable and
             unclickable until visible. Reduced motion: static. */}
-        <div
-          className="w-full flex justify-start mb-4 min-h-[44px]"
-          style={{ maxWidth: 640 }}
-        >
-          {expanded ? (
-            reduceMotion ? (
-              <BackToPortfolio />
-            ) : (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.3, ease: "easeOut" }}
-              >
+        {!submitted && (
+          <div
+            className="w-full flex justify-start mb-4 min-h-[44px]"
+            style={{ maxWidth: 640 }}
+          >
+            {expanded ? (
+              reduceMotion ? (
                 <BackToPortfolio />
-              </motion.div>
-            )
-          ) : null}
-        </div>
+              ) : (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: 0.3, ease: "easeOut" }}
+                >
+                  <BackToPortfolio />
+                </motion.div>
+              )
+            ) : null}
+          </div>
+        )}
         {!expanded ? (
           /* Phase 1 — the dot. Fades/scales in, pulses once
              (~300ms), then morphs via the shared layoutId. */
