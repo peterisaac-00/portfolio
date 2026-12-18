@@ -1,16 +1,16 @@
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
+import "./styles/global.css";
 
 /* Route-based code splitting: each route loads only its own
    chunk, so visiting /feedback never downloads/parses the
-   large App/Admin bundles before the entrance animation. */
-const App = lazy(() => import("./App"));
+   homepage/Admin bundles before the entrance animation. */
+const HomePage = lazy(() => import("./pages/home/HomePage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const FeedbackPage = lazy(() => import("./pages/FeedbackPage"));
 
 /* Minimal pathname router — no new dependencies.
-   "/" renders the public portfolio (App, untouched).
+   "/" renders the public portfolio homepage.
    "/admin" renders the private testimonials panel.
    "/feedback" renders the client feedback prototype.
    Neither page is linked from the public navbar. */
@@ -31,7 +31,7 @@ createRoot(document.getElementById("root")!).render(
       ) : getRoute() === "feedback" ? (
         <FeedbackPage />
       ) : (
-        <App />
+        <HomePage />
       )}
     </Suspense>
   </StrictMode>

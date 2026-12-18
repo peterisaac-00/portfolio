@@ -11,12 +11,10 @@
   },
   "dependencies": {
     "@vercel/node": "^16.0.1",
-    "clsx": "2.1.1",
     "framer-motion": "^12.38.0",
     "pg": "^8.23.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "tailwind-merge": "3.4.0"
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
     "@babel/core": "^7.28.4",

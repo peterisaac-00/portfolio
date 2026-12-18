@@ -12,7 +12,7 @@ import {
   updateTestimonialStatus,
   type Testimonial,
   type TestimonialStatus,
-} from "../lib/testimonials";
+} from "../services/testimonials";
 
 /* ────────────────────────────────────────────
    /admin — private testimonials control panel.
@@ -43,7 +43,7 @@ function Stars({ value, label }: { value: number; label: string }) {
       {Array.from({ length: 5 }, (_, i) => (
         <span
           key={i}
-          className={i < safe ? "text-green-500 dark:text-green-400" : "text-gray-200 dark:text-gray-700"}
+          className={i < safe ? "text-green-800 dark:text-green-400" : "text-gray-200 dark:text-gray-700"}
         >
           ★
         </span>
@@ -55,10 +55,10 @@ function Stars({ value, label }: { value: number; label: string }) {
 function StatusBadge({ status }: { status: TestimonialStatus }) {
   const styles =
     status === "approved"
-      ? "text-green-600 dark:text-green-400 bg-green-50 dark:bg-gray-900 border-green-100 dark:border-green-900"
+      ? "text-green-700 dark:text-green-400 bg-green-50 dark:bg-gray-900 border-green-100 dark:border-green-900"
       : status === "pending"
-        ? "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 border-amber-100 dark:border-amber-900"
-        : "text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-800";
+        ? "text-[var(--warning)] bg-amber-50 dark:bg-amber-900/30 border-amber-100 dark:border-amber-900"
+        : "text-slate-600 dark:text-slate-300 bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-800";
   return (
     <span
       className={`inline-flex items-center text-[11px] font-mono uppercase tracking-widest px-3 py-1 rounded-full border ${styles}`}
@@ -73,14 +73,14 @@ function TopRow() {
     <div className="flex items-center justify-between mb-10">
       <a
         href="/"
-        className="text-xs font-mono text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition-colors"
+        className="text-xs font-mono text-muted hover:text-green-700 dark:hover:text-green-400 transition-colors"
       >
         ← Back to portfolio
       </a>
       <a href="/" className="font-mono text-lg tracking-tight">
-        <span className="text-green-500 dark:text-green-400">{"<"}</span>
+        <span className="text-green-800 dark:text-green-400">{"<"}</span>
         <span className="font-semibold text-gray-900 dark:text-gray-100">Peter</span>
-        <span className="text-green-500 dark:text-green-400">{" />"}</span>
+        <span className="text-green-800 dark:text-green-400">{" />"}</span>
       </a>
     </div>
   );
@@ -313,13 +313,13 @@ export default function AdminPage() {
             transition={{ duration: 0.5 }}
             className="max-w-sm mx-auto mt-16 p-8 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900"
           >
-            <p className="text-xs font-mono text-green-500 dark:text-green-400 tracking-widest uppercase mb-2">
+            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// admin"}
             </p>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2">
               Admin sign in
             </h1>
-            <p className="text-gray-400 text-sm leading-relaxed mb-6">
+            <p className="text-muted text-sm leading-relaxed mb-6">
               This area is private. Enter the admin password to continue.
             </p>
             <form onSubmit={handleLogin} className="space-y-4">
@@ -338,7 +338,7 @@ export default function AdminPage() {
                   placeholder="Enter admin password"
                   autoComplete="current-password"
                   autoFocus
-                  className="w-full px-4 py-3 rounded-xl border border-green-200 dark:border-green-900 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-[15px] placeholder:text-gray-300 dark:placeholder:text-gray-600 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-100 dark:focus:ring-green-900 transition"
+                  className="w-full px-4 py-3 rounded-xl border border-green-200 dark:border-green-900 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 text-[15px] placeholder:text-slate-600 dark:placeholder:text-slate-300 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-100 dark:focus:ring-green-900 transition"
                 />
               </div>
               {loginError && (
@@ -349,7 +349,7 @@ export default function AdminPage() {
               <button
                 type="submit"
                 disabled={loginBusy || password.length === 0}
-                className="w-full px-5 py-3 rounded-full bg-green-600 dark:bg-green-600 text-white text-sm font-semibold hover:bg-green-700 dark:hover:bg-green-700 transition-colors duration-300 shadow-lg shadow-green-600/20 disabled:opacity-50"
+                className="w-full px-5 py-3 rounded-full bg-green-700 dark:bg-green-700 text-white text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-600 transition-colors duration-300 disabled:opacity-50"
               >
                 {loginBusy ? "Signing in…" : "Sign in"}
               </button>
@@ -374,13 +374,13 @@ export default function AdminPage() {
           className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8"
         >
           <div>
-            <p className="text-xs font-mono text-green-500 dark:text-green-400 tracking-widest uppercase mb-2">
+            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// admin"}
             </p>
             <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-2">
               Testimonials Admin
             </h1>
-            <p className="text-gray-400 text-[15px] leading-relaxed">
+            <p className="text-muted text-[15px] leading-relaxed">
               Review and manage client feedback.
             </p>
           </div>
@@ -394,7 +394,7 @@ export default function AdminPage() {
             </span>
             <button
               onClick={handleLogout}
-              className="text-xs font-mono text-gray-400 hover:text-green-600 dark:hover:text-green-400 transition-colors"
+              className="text-xs font-mono text-muted hover:text-green-700 dark:hover:text-green-400 transition-colors"
             >
               Sign out
             </button>
@@ -424,13 +424,13 @@ export default function AdminPage() {
                 }}
                 className={`px-4 py-2 rounded-full text-sm font-medium border transition-all duration-300 capitalize ${
                   active
-                    ? "bg-green-600 dark:bg-green-600 text-white border-green-600 shadow-lg shadow-green-600/20"
-                    : "bg-white dark:bg-gray-950 text-gray-600 dark:text-gray-400 border-green-200 dark:border-green-900 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400"
+                    ? "bg-green-700 dark:bg-green-700 text-white border-green-700"
+                    : "bg-white dark:bg-gray-950 text-slate-700 dark:text-slate-300 border-green-200 dark:border-green-900 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400"
                 }`}
               >
                 {t}{" "}
                 <span
-                  className={`font-mono text-xs ${active ? "text-green-100" : "text-gray-400"}`}
+                  className={`font-mono text-xs ${active ? "text-white" : "text-muted"}`}
                 >
                   ({counts[t]})
                 </span>
@@ -468,13 +468,13 @@ export default function AdminPage() {
           </div>
         ) : error ? (
           <div className="p-8 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 text-center">
-            <p className="text-xs font-mono text-green-500 dark:text-green-400 tracking-widest uppercase mb-2">
+            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// error"}
             </p>
             <p className="text-gray-900 dark:text-gray-100 font-semibold mb-2">
               Couldn't load testimonials
             </p>
-            <p className="text-gray-400 text-sm mb-6">{error}</p>
+            <p className="text-muted text-sm mb-6">{error}</p>
             <button
               onClick={() => void load()}
               className="px-5 py-2.5 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-300"
@@ -484,13 +484,13 @@ export default function AdminPage() {
           </div>
         ) : visible.length === 0 ? (
           <div className="p-12 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900 text-center">
-            <p className="text-xs font-mono text-green-500 dark:text-green-400 tracking-widest uppercase mb-2">
+            <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// " + tab}
             </p>
             <p className="text-gray-900 dark:text-gray-100 font-semibold mb-2">
               {emptyCopy[tab].title}
             </p>
-            <p className="text-gray-400 text-sm">{emptyCopy[tab].sub}</p>
+            <p className="text-muted text-sm">{emptyCopy[tab].sub}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -514,7 +514,7 @@ export default function AdminPage() {
                       <p className="text-gray-900 dark:text-gray-100 font-semibold text-[15px] leading-tight truncate">
                         {t.name}
                       </p>
-                      <p className="text-xs text-gray-400 truncate">
+                      <p className="text-xs text-muted truncate">
                         {[t.company, formatDate(t.createdAt)]
                           .filter(Boolean)
                           .join(" · ")}
@@ -535,7 +535,7 @@ export default function AdminPage() {
                         key={r.label}
                         className="flex items-center justify-between gap-3"
                       >
-                        <span className="text-[11px] font-mono text-gray-400 uppercase tracking-widest">
+                        <span className="text-[11px] font-mono text-muted uppercase tracking-widest">
                           {r.label}
                         </span>
                         <Stars value={r.value} label={r.label} />
@@ -544,13 +544,13 @@ export default function AdminPage() {
                   </div>
 
                   {/* Feedback */}
-                  <p className="text-[11px] font-mono text-gray-400 uppercase tracking-widest mb-2">
+                  <p className="text-[11px] font-mono text-muted uppercase tracking-widest mb-2">
                     Client Feedback
                   </p>
-                  <p className="text-gray-600 dark:text-gray-400 text-[15px] leading-relaxed mb-2">
+                  <p className="text-slate-700 dark:text-slate-300 text-[15px] leading-relaxed mb-2">
                     {t.message}
                   </p>
-                  <p className="text-xs font-mono text-gray-300 mb-5">
+                  <p className="text-xs font-mono text-muted mb-5">
                     {t.recommend
                       ? "✓ Recommends working together"
                       : "○ Did not recommend"}
@@ -562,7 +562,7 @@ export default function AdminPage() {
                       <button
                         disabled={isActing}
                         onClick={() => void runStatusChange(t.id, "approved")}
-                        className="px-5 py-2.5 rounded-full bg-green-600 dark:bg-green-600 text-white text-sm font-semibold hover:bg-green-700 dark:hover:bg-green-700 transition-colors duration-300 shadow-lg shadow-green-600/20 disabled:opacity-50"
+                        className="px-5 py-2.5 rounded-full bg-green-700 dark:bg-green-700 text-white text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-600 transition-colors duration-300 disabled:opacity-50"
                       >
                         {isActing ? "Approving…" : "Approve"}
                       </button>
@@ -612,7 +612,7 @@ export default function AdminPage() {
 
                   {t.status === "rejected" && !isConfirming && tab === "rejected" && (
                     <div className="space-y-3">
-                      <p className="text-xs font-mono text-gray-300">
+                      <p className="text-xs font-mono text-muted">
                         {"// rejected — hidden from the public portfolio"}
                       </p>
                       <div className="flex flex-wrap gap-3">
@@ -641,14 +641,14 @@ export default function AdminPage() {
                       }
                       className="mt-1 p-4 rounded-xl bg-green-50/60 dark:bg-gray-900 border border-green-100 dark:border-green-900"
                     >
-                      <p className="text-sm text-gray-700 dark:text-gray-300 font-medium mb-1">
+                      <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-1">
                         {confirm.action === "reject" &&
                           "Reject this testimonial?"}
                         {confirm.action === "delete" &&
                           `Delete feedback from ${t.name}?`}
                       </p>
                       {confirm.action === "delete" && (
-                        <p className="text-xs font-mono text-gray-400 mb-3">
+                        <p className="text-xs font-mono text-muted mb-3">
                           This cannot be undone.
                         </p>
                       )}
@@ -690,7 +690,7 @@ export default function AdminPage() {
           </div>
         )}
 
-        <p className="mt-10 text-center text-xs font-mono text-gray-300">
+        <p className="mt-10 text-center text-xs font-mono text-muted">
           {"/* private — admin session verified server-side on every request */"}
         </p>
       </div>

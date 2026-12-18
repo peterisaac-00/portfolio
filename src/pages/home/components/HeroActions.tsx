@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import "./ResumeExperience.css";
+import "./HeroActions.css";
 
 const RESUME_URL = "/Peter_Isaac_CV.pdf";
 const RESUME_FILENAME = "Peter_Isaac_CV.pdf";
@@ -14,11 +14,8 @@ const TERMINAL_MESSAGES = [
 type ModalStage = "closed" | "loading" | "viewer";
 type PdfStatus = "checking" | "ready" | "error";
 
-export default function ResumeExperience() {
+export default function HeroActions() {
   const reduceMotion = useReducedMotion();
-  const [entered, setEntered] = useState(false);
-  const [revealed, setRevealed] = useState(false);
-  const [orbSettled, setOrbSettled] = useState(false);
   const [modalStage, setModalStage] = useState<ModalStage>("closed");
   const [completedMessages, setCompletedMessages] = useState<string[]>([]);
   const [activeMessage, setActiveMessage] = useState("");
@@ -26,82 +23,7 @@ export default function ResumeExperience() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
-  const workLinkRef = useRef<HTMLAnchorElement>(null);
-  const resumeButtonRef = useRef<HTMLButtonElement>(null);
-  const contactLinkRef = useRef<HTMLAnchorElement>(null);
   const isOpen = modalStage !== "closed";
-
-  useLayoutEffect(() => {
-    const actions = actionsRef.current;
-    const workLink = workLinkRef.current;
-    const resumeButton = resumeButtonRef.current;
-    const contactLink = contactLinkRef.current;
-    if (!actions || !workLink || !resumeButton || !contactLink) {
-      return;
-    }
-
-    const measureCollisionPoints = () => {
-      const getTranslateX = (element: HTMLElement) => {
-        const transform = window.getComputedStyle(element).transform;
-        return transform === "none"
-          ? 0
-          : new DOMMatrixReadOnly(transform).m41;
-      };
-      const dotRadius = parseFloat(
-        window
-          .getComputedStyle(actions)
-          .getPropertyValue("--resume-dot-radius")
-      );
-      const actionsRect = actions.getBoundingClientRect();
-      const leftButtonRect = workLink.getBoundingClientRect();
-      const rightButtonRect = contactLink.getBoundingClientRect();
-      const leftButtonRight = leftButtonRect.right - getTranslateX(workLink);
-      const rightButtonLeft = rightButtonRect.left - getTranslateX(contactLink);
-      const centerX = (leftButtonRight + rightButtonLeft) / 2;
-      const orbWidth = parseFloat(
-        window.getComputedStyle(resumeButton).width
-      );
-
-      actions.style.setProperty(
-        "--resume-orb-left",
-        `${centerX - actionsRect.left - orbWidth / 2}px`
-      );
-
-      actions.style.setProperty(
-        "--resume-collision-right-x",
-        `${rightButtonLeft - dotRadius - centerX}px`
-      );
-      actions.style.setProperty(
-        "--resume-collision-left-x",
-        `${leftButtonRight + dotRadius - centerX}px`
-      );
-    };
-
-    measureCollisionPoints();
-    const observer = new ResizeObserver(measureCollisionPoints);
-    [actions, workLink, resumeButton, contactLink].forEach((element) =>
-      observer.observe(element)
-    );
-    window.addEventListener("resize", measureCollisionPoints);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measureCollisionPoints);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-
-    const entranceTimer = window.setTimeout(() => setEntered(true), 2250);
-    const revealTimer = window.setTimeout(() => setRevealed(true), 3550);
-
-    return () => {
-      window.clearTimeout(entranceTimer);
-      window.clearTimeout(revealTimer);
-    };
-  }, [reduceMotion]);
 
   const closeResume = useCallback(() => setModalStage("closed"), []);
 
@@ -184,7 +106,7 @@ export default function ResumeExperience() {
         for (const message of TERMINAL_MESSAGES) {
           let length = 0;
           while (length < message.length) {
-            await wait(24);
+            await wait(8);
             if (cancelled) return;
             length += 1;
             setActiveMessage(message.slice(0, length));
@@ -237,39 +159,17 @@ export default function ResumeExperience() {
 
   return (
     <>
-      <motion.div
-        className="hero-actions"
-        ref={actionsRef}
-        data-entered={entered}
-        data-revealed={revealed}
-        data-settled={orbSettled}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{
-          delay: reduceMotion ? 0 : 2.2,
-          duration: reduceMotion ? 0 : 0.5,
-        }}
-      >
+      <div className="hero-actions">
         <a
-          ref={workLinkRef}
-          href="#projects"
-          className="hero-actions__link hero-actions__link--work px-6 py-3 rounded-full bg-green-600 dark:bg-green-600 text-white text-sm font-semibold hover:bg-green-700 dark:hover:bg-green-700 transition-colors duration-300 shadow-lg shadow-green-600/20"
+          href="#skills"
+          className="hero-actions__link hero-actions__link--work px-6 py-3 rounded-full bg-green-700 dark:bg-green-700 text-white text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-600 transition-colors duration-300"
         >
-          <span>View My Work</span>
+          <span>Explore Skills</span>
         </a>
         <button
           type="button"
           className="resume-orb border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-300"
-          ref={resumeButtonRef}
           onClick={openResume}
-          onAnimationEnd={(event) => {
-            if (
-              event.target === event.currentTarget &&
-              event.animationName === "resume-orb-entrance"
-            ) {
-              setOrbSettled(true);
-            }
-          }}
           aria-label="View my resume"
         >
           <span className="resume-orb__letters" aria-hidden="true">
@@ -277,13 +177,12 @@ export default function ResumeExperience() {
           </span>
         </button>
         <a
-          ref={contactLinkRef}
           href="#contact"
           className="hero-actions__link hero-actions__link--contact px-6 py-3 rounded-full border border-green-200 dark:border-green-900 text-green-700 dark:text-green-400 text-sm font-semibold hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors duration-300"
         >
           <span>Get In Touch</span>
         </a>
-      </motion.div>
+      </div>
 
       {createPortal(
         <AnimatePresence>
@@ -384,7 +283,7 @@ export default function ResumeExperience() {
                         <p>
                           {pdfStatus === "checking"
                             ? "Checking that the PDF is available."
-                            : `Place your PDF at public/${RESUME_FILENAME} to enable the viewer and download.`}
+                            : `The resume has not been uploaded yet.`}
                         </p>
                       </div>
                     )}

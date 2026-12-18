@@ -1,80 +1,40 @@
 .hero-actions {
-  --resume-orb-size: 48px;
-  --resume-orb-half-size: 24px;
-  --resume-dot-radius: 4.8px;
-  --resume-button-spread: 32px;
-  --resume-button-spread-negative: -32px;
-  --resume-collision-left-x: -3.2px;
-  --resume-collision-right-x: 3.2px;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
 .hero-actions__link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
   white-space: nowrap;
-  transition:
-    transform 680ms cubic-bezier(0.22, 1.28, 0.4, 1),
-    color 300ms,
-    background-color 300ms,
-    border-color 300ms;
-}
-
-.hero-actions__link--work {
-  transform: none;
-}
-
-.hero-actions__link--contact {
-  transform: none;
-}
-
-.hero-actions[data-entered="true"] .hero-actions__link--contact {
-  animation: resume-contact-impact 1.3s linear both;
-}
-
-.hero-actions[data-entered="true"] .hero-actions__link--work {
-  animation: resume-work-impact 1.3s linear both;
 }
 
 .resume-orb {
-  position: absolute;
+  position: relative;
+  flex: 0 0 44px;
   display: inline-grid;
   place-items: center;
-  top: calc(50% - var(--resume-orb-half-size));
-  left: var(--resume-orb-left, 50%);
-  width: var(--resume-orb-size);
-  height: var(--resume-orb-size);
+  width: 44px;
+  height: 44px;
   padding: 0;
   border-radius: 50%;
   box-shadow:
     0 0 14px rgba(34, 197, 94, 0.22),
     inset 0 0 12px rgba(34, 197, 94, 0.1);
   cursor: pointer;
-  opacity: 0;
-  transform: scale(0.2);
   transition:
-    transform 680ms cubic-bezier(0.22, 1.28, 0.4, 1),
     color 300ms,
     background-color 300ms,
     border-color 300ms;
 }
 
-.hero-actions[data-entered="true"] .resume-orb {
-  animation: resume-orb-entrance 1.3s cubic-bezier(0.2, 0.76, 0.25, 1) both;
-}
-
-.hero-actions[data-settled="true"] .resume-orb {
-  animation: none;
-  opacity: 1;
-  transform: none;
-}
-
 .resume-orb__letters {
-  opacity: 0;
-  transform: scale(0.8);
   font-family: var(--font-mono);
   font-size: 0.9rem;
   font-weight: 700;
@@ -82,14 +42,10 @@
   text-shadow: 0 0 10px rgba(74, 222, 128, 0.72);
 }
 
-.hero-actions[data-revealed="true"] .resume-orb__letters {
-  animation: resume-letters-reveal 360ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-
 .resume-orb:focus-visible,
 .resume-close:focus-visible,
 .resume-download:focus-visible {
-  outline: 2px solid #86efac;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -172,7 +128,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: 44px;
   border: 1px solid rgba(74, 222, 128, 0.36);
   border-radius: 7px;
   color: #bbf7d0;
@@ -202,7 +158,7 @@
 }
 
 .resume-close {
-  width: 38px;
+  width: 44px;
   padding: 0;
   cursor: pointer;
 }
@@ -285,81 +241,6 @@
   font-size: 1rem;
 }
 
-@keyframes resume-orb-entrance {
-  0% {
-    opacity: 0.24;
-    transform: translateX(0) scale(0.2);
-  }
-  8% {
-    opacity: 1;
-    transform: translateX(0) scale(0.2);
-  }
-  28% {
-    transform: translateX(var(--resume-collision-right-x)) scale(0.2);
-    animation-timing-function: cubic-bezier(0.2, 0.85, 0.3, 1);
-  }
-  62% {
-    transform: translateX(var(--resume-collision-left-x)) scale(0.2);
-    animation-timing-function: cubic-bezier(0.2, 0.85, 0.3, 1);
-  }
-  84% {
-    transform: translateX(0) scale(0.2);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-}
-
-@keyframes resume-contact-impact {
-  0%,
-  28% {
-    transform: translateX(0);
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
-  }
-  50% {
-    transform: translateX(var(--resume-button-spread));
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
-  }
-  54% {
-    transform: translateX(calc(var(--resume-button-spread) - 2px));
-  }
-  58%,
-  100% {
-    transform: translateX(var(--resume-button-spread));
-  }
-}
-
-@keyframes resume-work-impact {
-  0%,
-  65% {
-    transform: translateX(0);
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
-  }
-  78% {
-    transform: translateX(var(--resume-button-spread-negative));
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.25, 1);
-  }
-  81% {
-    transform: translateX(calc(var(--resume-button-spread-negative) + 2px));
-  }
-  84%,
-  100% {
-    transform: translateX(var(--resume-button-spread-negative));
-  }
-}
-
-@keyframes resume-letters-reveal {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes resume-cursor-blink {
   to {
     visibility: hidden;
@@ -367,21 +248,9 @@
 }
 
 @media (max-width: 480px) {
-  .hero-actions {
-    --resume-orb-size: 42px;
-    --resume-orb-half-size: 21px;
-    --resume-dot-radius: 4.2px;
-    --resume-button-spread: 29px;
-    --resume-button-spread-negative: -29px;
-  }
-
   .hero-actions__link {
     padding: 10px 12px;
     font-size: 0.75rem;
-  }
-
-  .resume-orb__letters {
-    font-size: 0.8rem;
   }
 
   .resume-toolbar {
@@ -407,62 +276,10 @@
   }
 }
 
-@media (max-width: 340px) {
-  .hero-actions {
-    --resume-orb-size: 38px;
-    --resume-orb-half-size: 19px;
-    --resume-dot-radius: 3.8px;
-    --resume-button-spread: 27px;
-    --resume-button-spread-negative: -27px;
-  }
-
-  .hero-actions__link {
-    padding: 9px 9px;
-    font-size: 0.7rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .hero-actions__link,
-  .resume-orb,
   .resume-download,
   .resume-close {
     transition-duration: 0.01ms;
-  }
-
-  .hero-actions__link {
-    transform: none;
-  }
-
-  .resume-orb {
-    opacity: 1;
-    transform: none;
-  }
-
-  .resume-orb__letters {
-    opacity: 1;
-    transform: none;
-  }
-
-  .hero-actions[data-entered="true"] .resume-orb,
-  .hero-actions[data-entered="true"] .hero-actions__link--work,
-  .hero-actions[data-entered="true"] .hero-actions__link--contact,
-  .hero-actions[data-revealed="true"] .resume-orb__letters,
-  .resume-orb:hover {
-    animation: none;
-  }
-
-  .hero-actions__link--work,
-  .hero-actions__link--contact {
-    transform: none;
-  }
-
-  .hero-actions__link--work {
-    transform: translateX(var(--resume-button-spread-negative));
-  }
-
-  .hero-actions__link--contact {
-    transform: translateX(var(--resume-button-spread));
   }
 
   .resume-terminal__cursor {

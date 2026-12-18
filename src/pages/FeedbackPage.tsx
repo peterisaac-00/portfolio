@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ApiError, submitTestimonial } from "../lib/testimonials";
+import { ApiError, submitTestimonial } from "../services/testimonials";
 
 /* ────────────────────────────────────────────
    /feedback — private, unlisted client feedback page.
@@ -20,7 +20,7 @@ import { ApiError, submitTestimonial } from "../lib/testimonials";
 const MESSAGE_MAX = 1000;
 const MESSAGE_WARN_AT = 900;
 /* Dot presence before morph (spec: ~600–800ms). */
-const EXPAND_DELAY_MS = 750;
+const EXPAND_DELAY_MS = 450;
 /* Inner content waits until the box is ~80% grown. */
 const CONTENT_DELAY_S = 0.4;
 /* Smooth, confident spring — high damping, low bounce. */
@@ -33,29 +33,24 @@ const MORPH_TRANSITION = {
 interface RatingQuestion {
   key: "overall" | "professionalism" | "quality" | "communication";
   title: string;
-  hint: string;
 }
 
 const RATING_QUESTIONS: RatingQuestion[] = [
   {
     key: "overall",
     title: "Overall Experience",
-    hint: "How was your overall experience working with Peter?",
   },
   {
     key: "professionalism",
     title: "Professionalism",
-    hint: "How would you rate Peter's professionalism?",
   },
   {
     key: "quality",
     title: "Work Quality",
-    hint: "How would you rate the quality of the work?",
   },
   {
     key: "communication",
     title: "Communication",
-    hint: "How would you rate communication during the project?",
   },
 ];
 
@@ -235,7 +230,7 @@ function StarRating({
             onFocus={() => setHover(s)}
             onBlur={() => setHover(0)}
             onClick={() => onChange(s)}
-            className="p-1.5 -m-1.5 text-2xl sm:text-[1.7rem] leading-none transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="w-11 h-11 inline-grid place-items-center text-2xl leading-none transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ outlineColor: "var(--accent-green)" }}
           >
             <span
@@ -243,7 +238,7 @@ function StarRating({
               style={
                 filled
                   ? { color: "var(--accent-green)" }
-                  : { color: "var(--text-secondary)", opacity: 0.4 }
+                  : { color: "var(--text-secondary)" }
               }
             >
               ★
@@ -530,36 +525,28 @@ export default function FeedbackPage() {
   ) : (
     <form noValidate onSubmit={handleSubmit} aria-label="Feedback form">
       <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S}>
-        <div className="text-center mb-8">
-          <p
-            className="text-xs font-mono tracking-[0.3em] uppercase mb-3"
-            style={{ color: "var(--accent-green)" }}
-          >
-            Peter Isaac
-          </p>
+        <div className="mb-6">
           <h1
             ref={cardTitleRef}
             tabIndex={-1}
-            className="text-3xl sm:text-4xl font-bold mb-3 outline-none"
+            className="text-2xl sm:text-3xl font-bold mb-2 outline-none"
             style={{ color: "var(--text-primary)" }}
           >
             Share Your Experience
           </h1>
           <p
-            className="text-[15px] leading-relaxed max-w-md mx-auto"
+            className="text-sm sm:text-[15px] leading-relaxed"
             style={{ color: "var(--text-secondary)" }}
           >
-            I&apos;d love to hear about your experience working with me. Your
-            feedback helps me improve and helps future clients know what to
-            expect.
+            Tell Peter what worked, what could improve, and whether you&apos;d recommend him.
           </p>
         </div>
       </Reveal>
 
-      <div className="space-y-8">
+      <div className="space-y-6">
         {/* 1–2. Name + company */}
         <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.1}>
-          <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="fb-name"
@@ -622,37 +609,21 @@ export default function FeedbackPage() {
         <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.2}>
           <div>
             <h2
-              className="text-sm font-semibold mb-1"
+              className="text-sm font-semibold mb-3"
               style={{ color: "var(--text-primary)" }}
             >
               Your Ratings *
             </h2>
-            <p
-              className="text-sm mb-4"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Tap a star to rate each area.
-            </p>
             <div
-              className="p-5 rounded-2xl space-y-5"
-              style={{
-                backgroundColor: "var(--surface)",
-                border: "1px solid var(--border)",
-              }}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4"
             >
               {RATING_QUESTIONS.map((q) => (
                 <div key={q.key}>
                   <p
-                    className="text-[11px] font-mono uppercase tracking-widest mb-1"
+                    className="text-xs font-semibold mb-1"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     {q.title}
-                  </p>
-                  <p
-                    className="text-sm mb-2"
-                    style={{ color: "var(--text-secondary)" }}
-                  >
-                    {q.hint}
                   </p>
                   <StarRating
                     value={ratings[q.key]}
@@ -682,7 +653,7 @@ export default function FeedbackPage() {
               Would you recommend working with Peter? *
             </h2>
             <div
-              className="p-1 rounded-full flex gap-1"
+              className="p-1 rounded-xl flex gap-1"
               role="radiogroup"
               aria-labelledby="fb-recommend-label"
               aria-invalid={touched.recommend && Boolean(recommendError)}
@@ -711,7 +682,7 @@ export default function FeedbackPage() {
                       touch("recommend");
                     }}
                     onBlur={() => touch("recommend")}
-                    className="flex-1 px-4 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="flex-1 min-h-11 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={
                       selected
                         ? {
@@ -769,13 +740,13 @@ export default function FeedbackPage() {
               }
               onBlur={() => touch("message")}
               placeholder="What did you enjoy about working with me? How was the process or final result?"
-              rows={5}
+              rows={3}
               maxLength={MESSAGE_MAX}
               required
               aria-required="true"
               aria-invalid={touched.message && Boolean(messageError)}
               aria-describedby="fb-message-count"
-              className="w-full px-4 py-3 rounded-2xl text-[15px] leading-relaxed transition resize-y min-h-32 focus:outline-none focus:ring-2"
+              className="w-full px-4 py-3 rounded-xl text-[15px] leading-relaxed transition resize-y min-h-28 focus:outline-none focus:ring-2"
               style={{
                 backgroundColor: "var(--input-bg)",
                 border: "1px solid var(--border)",
@@ -797,7 +768,7 @@ export default function FeedbackPage() {
         {/* 6. Permission */}
         <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.5}>
           <div>
-            <label htmlFor="fb-permission" className="flex items-start gap-3 cursor-pointer">
+            <label htmlFor="fb-permission" className="min-h-11 flex items-start gap-3 cursor-pointer">
               <input
                 id="fb-permission"
                 type="checkbox"
@@ -810,7 +781,7 @@ export default function FeedbackPage() {
                 required
                 aria-required="true"
                 aria-invalid={touched.permission && Boolean(permissionError)}
-                className="mt-0.5 w-5 h-5 shrink-0 cursor-pointer"
+                className="mt-0.5 w-6 h-6 shrink-0 cursor-pointer"
                 style={{ accentColor: "var(--accent-green)" }}
               />
               <span
@@ -835,7 +806,7 @@ export default function FeedbackPage() {
               type="submit"
               disabled={!isValid || submitting}
               aria-busy={submitting}
-              className="w-full sm:w-auto px-8 py-3 rounded-full text-sm font-semibold transition-colors duration-300 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="w-full min-h-11 sm:w-auto px-8 py-3 rounded-full text-sm font-semibold transition-colors duration-300 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{
                 backgroundColor: "var(--accent-green)",
                 color: "var(--surface)",
@@ -861,12 +832,6 @@ export default function FeedbackPage() {
                 {submitError}
               </p>
             )}
-            <p
-              className="mt-4 text-xs"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              goes to review before appearing publicly
-            </p>
           </div>
         </Reveal>
       </div>
@@ -878,30 +843,9 @@ export default function FeedbackPage() {
       className="relative min-h-screen flex items-center justify-center antialiased overflow-hidden"
       style={{ backgroundColor: "var(--page-bg)" }}
     >
-      {/* Soft page background treatment — subtle gradient + green
-          glow so the card reads as the clear focus. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 60% 45% at 50% 42%, color-mix(in srgb, var(--accent-green) 9%, transparent), transparent 70%)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[100px]"
-        style={{
-          width: 500,
-          height: 500,
-          backgroundColor: "var(--accent-green)",
-          opacity: 0.07,
-        }}
-      />
-
       {/* Mobile: card takes most of the viewport width with
           comfortable side padding (px-6 = 24px each side). */}
-      <div className="relative z-10 w-full flex flex-col items-center px-6 py-12">
+      <div className="relative z-10 w-full flex flex-col items-center px-4 py-8 sm:px-6 sm:py-12">
         {/* Back navigation sits above the card so it never
             interferes with the dot-morph layoutId animation.
             The row reserves its height from first paint
@@ -910,7 +854,7 @@ export default function FeedbackPage() {
             Conditional rendering keeps it unfocusable and
             unclickable until visible. Reduced motion: static. */}
         <div
-          className="w-full flex justify-start mb-6 min-h-[44px]"
+          className="w-full flex justify-start mb-4 min-h-[44px]"
           style={{ maxWidth: 640 }}
         >
           {expanded ? (
@@ -954,7 +898,7 @@ export default function FeedbackPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
-            className="w-full p-6 sm:p-10"
+            className="w-full p-5 sm:p-8"
             style={{
               maxWidth: 640,
               borderRadius: 16,
@@ -983,7 +927,7 @@ export default function FeedbackPage() {
               backgroundColor: "var(--surface)",
             }}
             transition={MORPH_TRANSITION}
-            className="w-full p-6 sm:p-10"
+            className="w-full p-5 sm:p-8"
             style={{
               willChange: "transform, border-radius, background-color",
               maxWidth: 640,

@@ -5,12 +5,14 @@ import { useReducedMotion } from "framer-motion";
    ScrollHint
    Reusable scroll-triggered onboarding hint rendered inline next
    to a section heading. Used next to "Skills & Tools" (black) and
-   "Featured Work" (white) — see `Skills` / `Projects` in App.tsx.
+   "Featured Work" (deep green in light mode, white in dark mode) —
+   see `Skills` / `Projects` in HomePage.tsx.
 
    Props:
      text  — hint message to display
      color — line, text and caret color (any CSS color: "#000",
              "white", "var(--...)", ...)
+     darkColor — optional color override for dark mode
 
    Sequence (plays ONCE per page load per instance, then unmounts):
      1. short horizontal line draws left → right  (~0.3s, CSS keyframe)
@@ -46,9 +48,11 @@ type Phase = "draw" | "morph" | "typing" | "hold" | "fade";
 export default function ScrollHint({
   text = "Tap on a skill to view details",
   color = "#000",
+  darkColor: darkColorOverride,
 }: {
   text?: string;
   color?: string;
+  darkColor?: string;
 }) {
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<Phase | null>(null);
@@ -69,7 +73,8 @@ export default function ScrollHint({
     color.toLowerCase() === "#000" ||
     color.toLowerCase() === "#000000" ||
     color.toLowerCase() === "black";
-  const darkColor = isBlackHint ? "#f3f4f6" : color;
+  const darkColor =
+    darkColorOverride ?? (isBlackHint ? "#f3f4f6" : color);
 
   // Total typewriter time — the clip-path unfurl below uses the same
   // duration so width-reveal and character-reveal stay in sync.

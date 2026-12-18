@@ -6,6 +6,25 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
+/* Shared static atmosphere for Projects and Footer. Light mode ends in the
+   original emerald-900 within the empty bottom padding; dark stops match the
+   existing gray-950-to-emerald-950 gradient. */
+.ambient-section-surface {
+  background-color: #f8faf9;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(6, 78, 59, 0) calc(100% - 3rem),
+      #064e3b 100%
+    ),
+    radial-gradient(
+      ellipse at 50% 100%,
+      rgba(16, 185, 129, 0.12) 0%,
+      rgba(16, 185, 129, 0) 68%
+    ),
+    linear-gradient(to bottom, #f8faf9 0%, #ffffff 100%);
+}
+
 /* ────────────────────────────────────────────
    /feedback theme tokens (standalone private page).
    Light values by default; dark values switch via
@@ -19,30 +38,63 @@
   --lock-blur: 2.5px;
   --lock-opacity: 0.75;
   --lock-overlay-blur: 1.5px;
-  --lock-overlay-bg: rgba(10, 25, 20, 0.15);
+  --lock-overlay-bg: rgba(248, 250, 249, 0.42);
+  --lock-overlay-border: rgba(6, 95, 70, 0.14);
+  /* Shared semantic text roles: AA-safe on their respective surfaces. */
+  --text-muted: #64748b;
+  --text-muted-dark: #cbd5e1;
+  --action-green: #15803d;
+  --focus-ring: #166534;
   --surface: #ffffff;
   --border: #bbf7d0;
   --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --accent-green: #16a34a;
+  --text-secondary: #64748b;
+  --accent-green: #15803d;
   --page-bg: #f6fbf8;
   --input-bg: #ffffff;
-  --warning: #d97706;
+  --warning: #b45309;
   --error: #dc2626;
 }
 
 @media (prefers-color-scheme: dark) {
+  .ambient-section-surface {
+    background-color: #030712;
+    background-image: linear-gradient(to bottom, #030712, #022c22);
+  }
+
   :root {
+    --lock-overlay-bg: rgba(10, 25, 20, 0.15);
+    --lock-overlay-border: rgba(255, 255, 255, 0.08);
     --surface: #030712;
     --border: #14532d;
     --text-primary: #f3f4f6;
-    --text-secondary: #9ca3af;
+    --text-secondary: #cbd5e1;
     --accent-green: #4ade80;
+    --focus-ring: #86efac;
     --page-bg: #020617;
     --input-bg: #0b1120;
     --warning: #f59e0b;
     --error: #f87171;
   }
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-muted-dark {
+  color: var(--text-muted-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  .text-muted {
+    color: var(--text-muted-dark);
+  }
+}
+
+::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
 }
 
 /* Keep one document scroll container. `overflow-x: hidden` on both
@@ -62,6 +114,11 @@ html {
   color: #166534;
 }
 
+:where(a, button, input, select, textarea, summary, [role="button"], [role="link"]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
 }
@@ -79,19 +136,9 @@ html {
   background: #22c55e;
 }
 
-@keyframes cursor-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
-}
-
-.cursor-blink {
-  animation: cursor-blink 1s ease-in-out infinite;
-}
-
 /* ────────────────────────────────────────────
    Locked project "coming_soon" terminal chip.
-   Small glass chip in the site's dark-green
-   terminal theme — only the cursor blinks.
+   Theme-aware chip; only the cursor blinks.
    ──────────────────────────────────────────── */
 .coming-soon-chip {
   width: fit-content;
@@ -99,13 +146,21 @@ html {
   font-size: 0.85rem;
   letter-spacing: 0.08em;
   text-transform: lowercase;
-  color: var(--accent-green);
-  text-shadow: 0 0 8px color-mix(in srgb, var(--accent-green) 50%, transparent);
-  background: rgba(10, 25, 20, 0.6);
+  color: #166534;
+  background: rgba(240, 253, 244, 0.94);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  border: 1px solid color-mix(in srgb, var(--accent-green) 35%, transparent);
+  border: 1px solid rgba(22, 101, 52, 0.2);
   border-radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .coming-soon-chip {
+    color: var(--accent-green);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--accent-green) 50%, transparent);
+    background: rgba(10, 25, 20, 0.6);
+    border-color: color-mix(in srgb, var(--accent-green) 35%, transparent);
+  }
 }
 
 .coming-soon-cursor {
@@ -118,18 +173,12 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .coming-soon-cursor {
     animation: none;
   }
-}
 
-@keyframes gradient-shift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-.animate-gradient {
-  background-size: 200% 200%;
-  animation: gradient-shift 6s ease infinite;
 }

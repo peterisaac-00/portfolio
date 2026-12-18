@@ -1,49 +1,16 @@
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import {
+  MotionConfig,
   motion,
   useInView,
   AnimatePresence,
   useReducedMotion,
 } from "framer-motion";
-import ScrollHint from "./components/ScrollHint";
+import ScrollHint from "../../components/ScrollHint";
+import Footer, { socials } from "../../components/Footer";
+import HeroActions from "./components/HeroActions";
 import Testimonials from "./components/Testimonials";
-import Footer, { socials } from "./components/Footer";
-import ResumeExperience from "./components/ResumeExperience";
-
-/* ────────────────────────────────────────────
-   TEXT SCRAMBLE HOOK
-   A "decryption" effect — characters cycle through
-   random glyphs before resolving. Rarely seen,
-   very fitting for a backend dev portfolio.
-   ──────────────────────────────────────────── */
-function useTextScramble(text: string, shouldStart: boolean): string {
-  const [output, setOutput] = useState(text);
-  const glyphs = "01{}[]<>/\\|=+-*αβγδε∞∑∏⟨⟩λμΣ";
-
-  useEffect(() => {
-    if (!shouldStart) return;
-
-    let iteration = 0;
-    const id = setInterval(() => {
-      setOutput(
-        text
-          .split("")
-          .map((ch, i) => {
-            if (ch === " ") return " ";
-            if (i < iteration) return text[i];
-            return glyphs[Math.floor(Math.random() * glyphs.length)];
-          })
-          .join("")
-      );
-      iteration += 1 / 2;
-      if (iteration > text.length + 1) clearInterval(id);
-    }, 35);
-
-    return () => clearInterval(id);
-  }, [shouldStart, text]);
-
-  return output;
-}
+import { useTextScramble } from "../../hooks/useTextScramble";
 
 /* ────────────────────────────────────────────
    NETWORK CANVAS BACKGROUND
@@ -242,6 +209,7 @@ function GreenLines() {
    Active section tracked via IntersectionObserver.
    ──────────────────────────────────────────── */
 function Navigation() {
+  const reduceMotion = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -277,23 +245,27 @@ function Navigation() {
 
   return (
     <motion.nav
+      aria-label="Primary navigation"
       className={`fixed top-0 w-full z-50 transition-all duration-500 ${
         scrolled
           ? "bg-white/80 dark:bg-gray-950/80 backdrop-blur-lg shadow-[0_1px_0_rgba(34,197,94,0.08)]"
           : "bg-transparent"
       }`}
-      initial={{ y: -80 }}
+      initial={reduceMotion ? false : { y: -80 }}
       animate={{ y: 0 }}
-      transition={{ duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] }}
+      transition={{
+        duration: reduceMotion ? 0 : 0.7,
+        ease: [0.25, 0.46, 0.45, 0.94],
+      }}
     >
       <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
         {/* Logo */}
-        <a href="#home" className="font-mono text-lg tracking-tight group">
-          <span className="text-green-500 dark:text-green-400 group-hover:text-green-600 dark:group-hover:text-green-300 transition-colors">
+        <a href="#home" className="inline-flex min-h-11 items-center font-mono text-lg tracking-tight group">
+          <span className="text-green-700 dark:text-green-400 group-hover:text-green-800 dark:group-hover:text-green-300 transition-colors">
             {"<"}
           </span>
           <span className="font-semibold text-gray-900 dark:text-gray-100">Peter</span>
-          <span className="text-green-500 dark:text-green-400 group-hover:text-green-600 dark:group-hover:text-green-300 transition-colors">
+          <span className="text-green-700 dark:text-green-400 group-hover:text-green-800 dark:group-hover:text-green-300 transition-colors">
             {" />"}
           </span>
         </a>
@@ -304,18 +276,23 @@ function Navigation() {
             <a
               key={l}
               href={`#${l}`}
-              className={`relative text-[13px] uppercase tracking-widest font-medium transition-colors duration-300 ${
+              aria-current={active === l ? "location" : undefined}
+              className={`relative flex min-h-11 items-center text-[13px] uppercase tracking-widest font-medium transition-colors duration-300 ${
                 active === l
-                  ? "text-green-600 dark:text-green-400"
-                  : "text-gray-400 hover:text-green-600 dark:hover:text-green-400"
+                  ? "text-green-700 dark:text-green-400"
+                  : "text-slate-600 dark:text-slate-300 hover:text-green-700 dark:hover:text-green-400"
               }`}
             >
               {l}
               {active === l && (
                 <motion.span
                   layoutId="nav-pill"
-                  className="absolute -bottom-1 left-0 right-0 h-[2px] bg-green-500 dark:bg-green-500 rounded-full"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  className="absolute bottom-2 left-0 right-0 h-[2px] bg-green-500 dark:bg-green-500 rounded-full"
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 380, damping: 30 }
+                  }
                 />
               )}
             </a>
@@ -324,9 +301,12 @@ function Navigation() {
 
         {/* Mobile hamburger */}
         <button
-          className="md:hidden flex flex-col gap-[5px] p-2"
+          type="button"
+          className="md:hidden flex h-11 w-11 flex-col items-center justify-center gap-[5px] rounded-full"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-primary-navigation"
         >
           <span
             className={`block w-5 h-[2px] bg-gray-700 dark:bg-gray-200 transition-transform duration-300 ${
@@ -348,36 +328,40 @@ function Navigation() {
 
       {/* Mobile menu — grid-rows 0fr→1fr avoids Framer Motion's
           expensive "auto" height measurement; same 0.3s timing. */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            initial={{ gridTemplateRows: "0fr", opacity: 0 }}
-            animate={{ gridTemplateRows: "1fr", opacity: 1 }}
-            exit={{ gridTemplateRows: "0fr", opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="md:hidden grid overflow-hidden bg-white/95 dark:bg-gray-950/95 backdrop-blur-lg border-t border-green-100 dark:border-green-900"
-          >
-            <div className="overflow-hidden min-h-0">
-              <div className="flex flex-col gap-1 px-6 py-4">
-                {links.map((l) => (
-                  <a
-                    key={l}
-                    href={`#${l}`}
-                    onClick={() => setMenuOpen(false)}
-                    className={`py-2 text-sm uppercase tracking-widest font-medium ${
-                      active === l
-                        ? "text-green-600 dark:text-green-400"
-                        : "text-gray-400"
-                    }`}
-                  >
-                    {l}
-                  </a>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div
+        id="mobile-primary-navigation"
+        aria-hidden={!menuOpen}
+        inert={!menuOpen}
+        initial={false}
+        animate={
+          menuOpen
+            ? { gridTemplateRows: "1fr", opacity: 1 }
+            : { gridTemplateRows: "0fr", opacity: 0 }
+        }
+        transition={{ duration: reduceMotion ? 0 : 0.3 }}
+        className={`md:hidden grid overflow-hidden bg-white/95 dark:bg-gray-950/95 backdrop-blur-lg ${
+          menuOpen ? "border-t border-green-100 dark:border-green-900" : ""
+        }`}
+      >
+        <div className="overflow-hidden min-h-0">
+          <div className="flex flex-col gap-1 px-6 py-4">
+            {links.map((l) => (
+              <a
+                key={l}
+                href={`#${l}`}
+                onClick={() => setMenuOpen(false)}
+                className={`flex min-h-11 items-center text-sm uppercase tracking-widest font-medium ${
+                  active === l
+                    ? "text-green-700 dark:text-green-400"
+                    : "text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                {l}
+              </a>
+            ))}
+          </div>
+        </div>
+      </motion.div>
     </motion.nav>
   );
 }
@@ -388,19 +372,22 @@ function Navigation() {
    Green gradient line draws itself under the name.
    ──────────────────────────────────────────── */
 function Hero() {
+  const reduceMotion = useReducedMotion();
   const [nameReady, setNameReady] = useState(false);
   const [titleReady, setTitleReady] = useState(false);
-  const scrambledName = useTextScramble("Peter Isaac", nameReady);
-  const scrambledTitle = useTextScramble("Backend Developer", titleReady);
+  const scrambledName = useTextScramble("Peter Isaac", nameReady, reduceMotion);
+  const scrambledTitle = useTextScramble("Backend Developer", titleReady, reduceMotion);
 
   useEffect(() => {
+    if (reduceMotion) return;
+
     const t1 = setTimeout(() => setNameReady(true), 80);
     const t2 = setTimeout(() => setTitleReady(true), 250);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, []);
+  }, [reduceMotion]);
 
   return (
     <section
@@ -419,78 +406,80 @@ function Hero() {
       <div className="relative z-10 text-center px-6">
         {/* Greeting line */}
         <motion.p
-          className="text-sm font-mono text-green-500 dark:text-green-400 mb-6 tracking-wider"
-          initial={{ opacity: 0, y: 10 }}
+          className="text-sm font-mono text-green-800 dark:text-green-400 mb-6 tracking-wider"
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
+          transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.1 }}
         >
-          hello world, I'm
+          hello, I'm
         </motion.p>
 
         {/* Name with scramble */}
         <motion.h1
           className="text-5xl sm:text-6xl md:text-8xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100"
-          initial={{ opacity: 0 }}
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
+          transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.2 }}
         >
-          {scrambledName}
+          <span aria-hidden="true">{scrambledName}</span>
+          <span className="sr-only">Peter Isaac</span>
         </motion.h1>
-
-        {/* Animated gradient underline — scaleX (composited) instead of
-            width (layout); same delay/duration/easing, same 180px final. */}
-        <motion.div
-          className="mx-auto mt-3 h-[3px] w-[180px] rounded-full bg-gradient-to-r from-green-300 via-green-500 to-emerald-400 animate-gradient"
-          style={{ transformOrigin: "left" }}
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ delay: 0.7, duration: 0.8, ease: [0.25, 0.46, 0.45, 0.94] }}
-        />
 
         {/* Title with scramble */}
         <motion.div
           className="mt-4 flex items-center justify-center gap-1 text-lg sm:text-xl md:text-2xl font-mono"
-          initial={{ opacity: 0 }}
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.95, duration: 0.6 }}
+          transition={{ delay: reduceMotion ? 0 : 0.95, duration: reduceMotion ? 0 : 0.6 }}
         >
-          <span className="text-gray-300 select-none">{">"}</span>
-          <span className="text-green-600 dark:text-green-400 font-semibold">{scrambledTitle}</span>
-          <span className="cursor-blink text-green-500 dark:text-green-400 select-none">_</span>
+          <span aria-hidden="true" className="text-gray-300 select-none">{">"}</span>
+          <span aria-hidden="true" className="text-green-700 dark:text-green-400 font-semibold">{scrambledTitle}</span>
+          <span className="sr-only">Backend Developer</span>
         </motion.div>
 
         {/* Comment line */}
         <motion.p
-          className="mt-3 text-xs sm:text-sm font-mono text-gray-300"
-          initial={{ opacity: 0 }}
+          className="mt-3 text-xs sm:text-sm font-mono text-slate-600 dark:text-slate-300"
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 1.8, duration: 0.7 }}
+          transition={{ delay: reduceMotion ? 0 : 1.8, duration: reduceMotion ? 0 : 0.7 }}
         >
           {"// Building software that works beyond the demo."}
         </motion.p>
 
         {/* CTA Buttons */}
         <div className="mt-8">
-          <ResumeExperience />
+          <HeroActions />
         </div>
       </div>
 
       {/* Scroll indicator */}
       <motion.div
         className="absolute bottom-8 left-1/2 -translate-x-1/2"
-        initial={{ opacity: 0 }}
+        initial={reduceMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ delay: 2.5, duration: 0.3 }}
+        transition={{
+          delay: reduceMotion ? 0 : 2.5,
+          duration: reduceMotion ? 0 : 0.3,
+        }}
       >
         <motion.div
-          animate={{ y: [0, 8, 0] }}
-          transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+          animate={reduceMotion ? { y: 0 } : { y: [0, 8, 0] }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { repeat: Infinity, duration: 2, ease: "easeInOut" }
+          }
         >
           <div className="w-6 h-10 rounded-full border-2 border-green-300/60 flex justify-center pt-2">
             <motion.div
               className="w-1 h-2.5 bg-green-400 rounded-full"
-              animate={{ opacity: [1, 0.3, 1] }}
-              transition={{ repeat: Infinity, duration: 1.5 }}
+              animate={reduceMotion ? { opacity: 1 } : { opacity: [1, 0.3, 1] }}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { repeat: Infinity, duration: 1.5 }
+              }
             />
           </div>
         </motion.div>
@@ -522,7 +511,7 @@ function About() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7 }}
         >
-          <p className="text-xs font-mono text-green-500 dark:text-green-400 tracking-widest uppercase mb-2">
+          <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
             {"// about"}
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-12">
@@ -533,7 +522,7 @@ function About() {
         <div className="grid md:grid-cols-5 gap-12 items-start">
           {/* Text */}
           <motion.div
-            className="md:col-span-3 space-y-5 text-gray-600 dark:text-gray-400 leading-relaxed text-[15px]"
+            className="md:col-span-3 space-y-5 text-slate-600 dark:text-slate-300 leading-relaxed text-[15px]"
             initial={{ opacity: 0, y: 30 }}
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.7, delay: 0.15 }}
@@ -542,19 +531,13 @@ function About() {
               Behind every product that “just works” is a backend that had to get a hundred decisions right before anyone noticed it existed.
             </p>
             <p>
-              The goal isn’t just to make something work. It’s to make it reliable, maintainable, and ready for what comes next, whether that means more users, more data, or more complexity.
-            </p>
-            <p>
-              Good backend engineering is about solving problems before they become problems: making the right architectural decisions, keeping data consistent, handling edge cases, and building systems that remain predictable as they grow.
-            </p>
-            <p>
-              That’s the standard I aim for in every project: software that doesn’t just work today, but continues to work when the requirements change and the pressure increases.
+              I aim to build reliable, maintainable systems that are ready for more users, data, and complexity. That means making sound architectural decisions, keeping data consistent, handling edge cases, and building software that stays predictable as requirements change.
             </p>
             <p>
               If your product has reached the point where “it works” isn’t enough anymore, that’s where I come in.
             </p>
             <div className="pt-4 flex flex-wrap gap-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-green-600 dark:text-green-400 bg-green-50 dark:bg-gray-900 px-3 py-1.5 rounded-full border border-green-100 dark:border-green-900">
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-green-700 dark:text-green-400 bg-green-50 dark:bg-gray-900 px-3 py-1.5 rounded-full border border-green-100 dark:border-green-900">
                 <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400" />
                 Egypt
               </span>
@@ -591,10 +574,10 @@ function About() {
                   viewport={{ once: true, amount: 0.3 }}
                   animate={reducedMotion ? "visible" : undefined}
                 >
-                  <div className="text-3xl font-extrabold text-green-600 dark:text-green-400">
+                  <div className="text-3xl font-extrabold text-green-700 dark:text-green-400">
                     {s.value}
                   </div>
-                  <div className="text-xs text-gray-400 mt-1 uppercase tracking-wider">
+                  <div className="text-xs text-slate-600 dark:text-slate-300 mt-1 uppercase tracking-wider">
                     {s.label}
                   </div>
                 </motion.div>
@@ -612,8 +595,12 @@ function About() {
    ──────────────────────────────────────────── */
 const skillGroups = [
   {
-    title: "Languages",
-    items: ["Python", "React", "Flask (Python)", "Django (Python)"],
+    title: "Programming Languages",
+    items: ["Python"],
+  },
+  {
+    title: "Frameworks & Libraries",
+    items: ["React", "Flask (Python)", "Django (Python)"],
   },
   {
     title: "Databases",
@@ -624,7 +611,7 @@ const skillGroups = [
     items: ["Docker"],
   },
   {
-    title: "Protocols & Tools",
+    title: "Development Tools",
     items: ["Git", "GitHub", "Postman"],
   },
 ];
@@ -659,6 +646,7 @@ function SkillPill({
   onToggle: () => void;
 }) {
   const details = skillDetails[name];
+  const detailsId = `skill-details-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   // Horizontal shift so a centered tooltip never paints past the viewport edges.
   // Root cause: whitespace-nowrap + left-1/2 -translate-x-1/2 tooltips overflow on
   // edge pills; html/body overflow-x:hidden then clips them (looks like the section is cut off).
@@ -687,25 +675,10 @@ function SkillPill({
   }, [active, name]);
 
   return (
-    <motion.span
+    <motion.div
       className="relative inline-flex"
-      tabIndex={0}
-      role="button"
-      aria-label={`${name} skill details`}
-      aria-expanded={active}
       onMouseEnter={() => onHoverChange(true)}
       onMouseLeave={() => onHoverChange(false)}
-      // Touch: tapping selects this pill (stays open; tapping another
-      // pill moves the selection there). No auto-hide on touch end.
-      onTouchStart={() => onSelect()}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onToggle();
-        } else if (e.key === "Escape" && active) {
-          onToggle();
-        }
-      }}
       variants={{
         hidden: { opacity: 0, y: 15 },
         visible: {
@@ -719,9 +692,19 @@ function SkillPill({
       viewport={{ once: true, amount: 0.2 }}
       animate={reducedMotion ? "visible" : undefined}
     >
-      {/* Hover scale lives on the chip only so it does not enlarge/shift the tooltip */}
-      <motion.span
-        className="px-4 py-2 rounded-full bg-green-50 dark:bg-gray-900 text-green-700 dark:text-green-400 text-sm font-medium border border-green-100 dark:border-green-900 hover:bg-green-100 dark:hover:bg-green-900/40 hover:border-green-300 dark:hover:border-green-700 cursor-default select-none"
+      <motion.button
+        type="button"
+        aria-label={`${name} details`}
+        aria-expanded={active}
+        aria-controls={detailsId}
+        aria-describedby={active ? detailsId : undefined}
+        onFocus={onSelect}
+        onBlur={() => onHoverChange(false)}
+        onClick={onSelect}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && active) onToggle();
+        }}
+        className="min-h-11 rounded-full bg-green-50 dark:bg-gray-900 px-4 text-sm font-medium text-green-700 dark:text-green-400 border border-green-100 dark:border-green-900 hover:bg-green-100 dark:hover:bg-green-900/40 hover:border-green-300 dark:hover:border-green-700 cursor-pointer select-none"
         whileHover={{
           scale: 1.08,
           y: -3,
@@ -729,47 +712,41 @@ function SkillPill({
         }}
       >
         {name}
-      </motion.span>
-      {active && details && (
-        <AnimatePresence>
-          {/* Wrapper owns horizontal clamp; inner motion.div owns enter/exit y so transforms don't fight */}
-          <div
-            ref={tipRef}
-            className="absolute bottom-full left-1/2 mb-2 z-50 w-max max-w-[min(16rem,calc(100vw-1.5rem))]"
-            style={{ transform: `translateX(calc(-50% + ${shiftX}px))` }}
-          >
-            <motion.div
-              className="relative px-3 py-2 rounded-xl bg-slate-50 dark:bg-gray-800 border border-emerald-200 dark:border-gray-700 shadow-sm shadow-emerald-100 dark:shadow-none"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 4 }}
-              transition={{ duration: 0.2 }}
-            >
-              <div className="text-xs font-mono text-green-700 dark:text-green-400 font-semibold mb-1">
-                {name}
-              </div>
-              <div className="text-[11px] font-mono text-slate-600 dark:text-gray-300">
-                Used in: {details.usedIn.join(", ")}
-              </div>
-              <div className="text-[11px] font-mono text-slate-600 dark:text-gray-300">
-                Experience:{" "}
-                <span className="text-amber-600 font-semibold">
-                  {details.experience}
-                </span>
-              </div>
-              {/* Counter-shift arrow so it still points at the pill center */}
-              <div
-                className="absolute bottom-[-5px] w-2.5 h-2.5 bg-slate-50 dark:bg-gray-800 border-r border-b border-emerald-200 dark:border-gray-700 rotate-45"
-                style={{
-                  left: `calc(50% - ${shiftX}px)`,
-                  transform: "translateX(-50%)",
-                }}
-              />
-            </motion.div>
+      </motion.button>
+      {details && (
+        <div
+          ref={tipRef}
+          id={detailsId}
+          role="tooltip"
+          hidden={!active}
+          className="absolute bottom-full left-1/2 mb-2 z-50 w-max max-w-[min(16rem,calc(100vw-1.5rem))]"
+          style={{ transform: `translateX(calc(-50% + ${shiftX}px))` }}
+        >
+          <div className="relative px-3 py-2 rounded-xl bg-slate-50 dark:bg-gray-800 border border-emerald-200 dark:border-gray-700 shadow-sm shadow-emerald-100 dark:shadow-none">
+            <div className="text-xs font-mono text-green-700 dark:text-green-400 font-semibold mb-1">
+              {name}
+            </div>
+            <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
+              Used in: {details.usedIn.join(", ")}
+            </div>
+            <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300">
+              Experience:{" "}
+              <span className="text-[var(--warning)] font-semibold">
+                {details.experience}
+              </span>
+            </div>
+            {/* Counter-shift arrow so it still points at the pill center */}
+            <div
+              className="absolute bottom-[-5px] w-2.5 h-2.5 bg-slate-50 dark:bg-gray-800 border-r border-b border-emerald-200 dark:border-gray-700 rotate-45"
+              style={{
+                left: `calc(50% - ${shiftX}px)`,
+                transform: "translateX(-50%)",
+              }}
+            />
           </div>
-        </AnimatePresence>
+        </div>
       )}
-    </motion.span>
+    </motion.div>
   );
 }
 
@@ -790,7 +767,7 @@ function Skills() {
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.7 }}
         >
-          <p className="text-xs font-mono text-green-500 dark:text-green-400 tracking-widest uppercase mb-2">
+          <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
             {"// skills"}
           </p>
           {/* Heading + hint share a shrink-wrapped flex row (w-fit, no
@@ -850,7 +827,7 @@ function Skills() {
                 whileInView="visible"
                 viewport={{ once: true, amount: 0.2 }}
                 animate={reducedMotion ? "visible" : undefined}
-                className="text-xs font-mono text-gray-400 uppercase tracking-widest mb-4 max-w-full break-words"
+                className="text-xs font-mono text-slate-600 dark:text-slate-300 uppercase tracking-widest mb-4 max-w-full break-words"
               >
                 {group.title}
               </motion.h3>
@@ -1006,7 +983,7 @@ function ProjectModal({
             aria-label="Close"
           >
             <svg
-              className="w-4 h-4 text-gray-400 group-hover:text-white transition-colors"
+              className="w-4 h-4 text-slate-300 group-hover:text-white transition-colors"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -1024,13 +1001,13 @@ function ProjectModal({
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-6">
           {/* Full description */}
-          <p className="text-gray-300 text-sm leading-relaxed">
+          <p className="text-slate-200 text-sm leading-relaxed">
             {project.fullDesc}
           </p>
 
           {/* Tech stack */}
           <div>
-            <h3 className="text-xs font-mono text-gray-500 uppercase tracking-widest mb-3">
+            <h3 className="text-xs font-mono text-slate-300 uppercase tracking-widest mb-3">
               Tech Stack
             </h3>
             <div className="flex flex-wrap gap-2">
@@ -1063,7 +1040,7 @@ function ProjectModal({
             href={project.demo}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-green-600 hover:bg-green-700 text-white text-sm font-semibold transition-colors shadow-lg shadow-green-600/20"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-green-700 hover:bg-green-800 text-white text-sm font-semibold transition-colors"
           >
             <svg
               className="w-4 h-4"
@@ -1088,7 +1065,7 @@ function ProjectModal({
 
 /* ────────────────────────────────────────────
    PROJECTS SECTION
-   Dark-green section. Frosted-glass cards
+   Theme-aware atmospheric surface. Frosted-glass cards
    with project images. Click opens detail modal.
    ──────────────────────────────────────────── */
 function Projects() {
@@ -1102,7 +1079,7 @@ function Projects() {
       <section
         id="projects"
         ref={ref}
-        className="py-28 bg-gradient-to-b from-emerald-950 to-emerald-900 dark:from-gray-950 dark:to-emerald-950 text-white"
+        className="py-28 ambient-section-surface text-gray-900 dark:text-white"
       >
         <div className="max-w-5xl mx-auto px-6">
           <motion.div
@@ -1110,7 +1087,7 @@ function Projects() {
             animate={inView ? { opacity: 1, y: 0 } : {}}
             transition={{ duration: 0.7 }}
           >
-            <p className="text-xs font-mono text-green-400 tracking-widest uppercase mb-2">
+            <p className="text-xs font-mono text-emerald-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// projects"}
             </p>
             {/* Same shrink-wrapped heading + hint row as Skills, so the
@@ -1121,7 +1098,8 @@ function Projects() {
               </h2>
               <ScrollHint
                 text="Tap on a project to view details"
-                color="#fff"
+                color="#166534"
+                darkColor="#fff"
               />
             </div>
           </motion.div>
@@ -1132,8 +1110,8 @@ function Projects() {
                   key={p.name}
                   className={
                     SHOW_COMING_SOON
-                      ? "group relative overflow-hidden p-5 pb-6 rounded-2xl bg-white/[0.04] backdrop-blur-sm border border-white/[0.07] transition-[background-color,border-color] duration-500 cursor-default pointer-events-none select-none"
-                      : "group relative p-5 pb-6 rounded-2xl bg-white/[0.04] backdrop-blur-sm border border-white/[0.07] hover:bg-white/[0.08] hover:border-green-400/20 transition-[background-color,border-color] duration-500 cursor-pointer"
+                      ? "group relative overflow-hidden p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] transition-[background-color,border-color] duration-500 cursor-default pointer-events-none select-none"
+                      : "group relative p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] hover:bg-emerald-50/80 dark:hover:bg-white/[0.08] hover:border-emerald-700/20 dark:hover:border-green-400/20 transition-[background-color,border-color] duration-500 cursor-pointer"
                   }
                   initial={{ opacity: 0, y: 30 }}
                   animate={inView ? { opacity: 1, y: 0 } : {}}
@@ -1167,20 +1145,20 @@ function Projects() {
                        so keep the card geometry without loading an image. */}
                     <div
                       aria-hidden="true"
-                      className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-white/[0.06]"
+                      className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-emerald-900/10 dark:border-white/[0.06]"
                     />
 
                     {/* Text content */}
                     <div className="flex-1 min-w-0">
                      {/* Status dot + name */}
                      <div className="flex items-center gap-2 mb-2">
-                       <span className="w-2 h-2 rounded-full bg-green-400 group-hover:shadow-[0_0_8px_rgba(74,222,128,0.5)] transition-shadow" />
-                       <h3 className="text-lg font-bold text-green-300">
+                       <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-green-400 group-hover:shadow-[0_0_8px_rgba(5,150,105,0.16)] dark:group-hover:shadow-[0_0_8px_rgba(74,222,128,0.5)] transition-shadow" />
+                       <h3 className="text-lg font-bold text-emerald-800 dark:text-green-300">
                          {p.name}
                        </h3>
                      </div>
 
-                     <p className="text-gray-300 text-sm leading-relaxed mb-3 line-clamp-3">
+                     <p className="text-slate-700 dark:text-gray-300 text-sm leading-relaxed mb-3 line-clamp-3">
                        {p.desc}
                      </p>
 
@@ -1188,7 +1166,7 @@ function Projects() {
                        {p.tech.map((t) => (
                          <span
                            key={t}
-                           className="text-[11px] px-2 py-0.5 rounded-md bg-green-900/40 text-green-300/80 border border-green-800/30 font-mono"
+                           className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50/90 dark:bg-green-900/40 text-emerald-800 dark:text-green-300/80 border border-emerald-200 dark:border-green-800/30 font-mono"
                          >
                            {t}
                          </span>
@@ -1206,7 +1184,7 @@ function Projects() {
                         WebkitBackdropFilter:
                           "blur(var(--lock-overlay-blur, 1.5px))",
                         background: "var(--lock-overlay-bg, rgba(10, 25, 20, 0.15))",
-                        border: "1px solid rgba(255,255,255,0.08)",
+                        border: "1px solid var(--lock-overlay-border, rgba(255,255,255,0.08))",
                       }}
                     >
                       <span
@@ -1254,13 +1232,13 @@ function Contact() {
           animate={inView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7 }}
         >
-          <p className="text-xs font-mono text-green-500 dark:text-green-400 tracking-widest uppercase mb-2">
+          <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
             {"// contact"}
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
             Let's Connect
           </h2>
-          <p className="text-gray-400 max-w-md mx-auto text-[15px] leading-relaxed mb-14">
+          <p className="text-slate-600 dark:text-slate-300 max-w-md mx-auto text-[15px] leading-relaxed mb-14">
             I'm always open to discussing new projects, creative ideas, or
             opportunities to be part of something great.
           </p>
@@ -1284,7 +1262,7 @@ function Contact() {
               <span className="w-9 h-9 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center text-green-700 dark:text-green-400 font-mono text-xs font-bold group-hover:bg-green-200 dark:group-hover:bg-green-800 transition-colors">
                 {s.icon}
               </span>
-              <span className="text-gray-600 dark:text-gray-400 text-sm font-medium">
+              <span className="text-slate-700 dark:text-slate-300 text-sm font-medium">
                 {s.label}
               </span>
             </motion.a>
@@ -1304,17 +1282,31 @@ function Contact() {
 /* ────────────────────────────────────────────
    APP — puts it all together
    ──────────────────────────────────────────── */
-export default function App() {
+export default function HomePage() {
   return (
-    <main className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased">
-      <Navigation />
-      <Hero />
-      <About />
-      <Skills />
-      <Projects />
-      <Testimonials />
-      <Contact />
-      <Footer />
-    </main>
+    <MotionConfig reducedMotion="user">
+      <>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-green-800 focus:px-4 focus:py-3 focus:font-semibold focus:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-300"
+        >
+          Skip to main content
+        </a>
+        <Navigation />
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased"
+        >
+          <Hero />
+          <About />
+          <Skills />
+          <Projects />
+          <Testimonials />
+          <Contact />
+        </main>
+        <Footer />
+      </>
+    </MotionConfig>
   );
 }

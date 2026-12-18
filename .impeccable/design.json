@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T16:40:32.130+02:00",
+  "title": "Design System: Peter Isaac Portfolio",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "navigation-edge",
+        "value": "0 1px 0 rgba(34,197,94,0.08)",
+        "purpose": "Subtle active navigation boundary."
+      },
+      {
+        "name": "dialog-structure",
+        "value": "0 8px 24px rgba(0,0,0,0.34)",
+        "purpose": "Structural depth for the resume modal."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-quint",
+        "value": "cubic-bezier(0.22,1,0.36,1)",
+        "purpose": "Settled transitions and deliberate reveals."
+      },
+      {
+        "name": "duration-fast",
+        "value": "160ms",
+        "purpose": "Small control state changes."
+      },
+      {
+        "name": "duration-standard",
+        "value": "300ms",
+        "purpose": "Navigation and emphasis transitions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary portfolio action.",
+      "html": "<button class=\"ds-btn-primary\">View work</button>",
+      "css": ".ds-btn-primary{min-height:44px;padding:12px 20px;border:0;border-radius:9999px;background:#22c55e;color:#fff;font:600 14px/1 Inter,system-ui,sans-serif}.ds-btn-primary:hover{background:#16a34a}.ds-btn-primary:focus-visible{outline:2px solid #86efac;outline-offset:3px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secondary or contextual action.",
+      "html": "<button class=\"ds-btn-secondary\">Contact</button>",
+      "css": ".ds-btn-secondary{min-height:44px;padding:12px 20px;border:1px solid #bbf7d0;border-radius:9999px;background:transparent;color:#166534;font:600 14px/1 Inter,system-ui,sans-serif}.ds-btn-secondary:hover{border-color:#22c55e;background:#f0fdf4}.ds-btn-secondary:focus-visible{outline:2px solid #22c55e;outline-offset:3px}"
+    },
+    {
+      "name": "Project Card",
+      "kind": "card",
+      "refersTo": "project-card",
+      "description": "A selected portfolio project or work state.",
+      "html": "<article class=\"ds-project-card\"><span class=\"ds-project-status\"></span><h3>Backend Service</h3><p>Reliable APIs and practical infrastructure.</p></article>",
+      "css": ".ds-project-card{max-width:320px;padding:20px 20px 24px;border:1px solid rgba(74,222,128,.07);border-radius:16px;background:#050b08;color:#f3f4f6;font-family:Inter,system-ui,sans-serif}.ds-project-card h3{margin:12px 0 6px;color:#86efac}.ds-project-card p{margin:0;color:#d1d5db;font-size:14px;line-height:1.65}.ds-project-status{display:block;width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 9px rgba(74,222,128,.62)}"
+    },
+    {
+      "name": "Navigation Link",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Portfolio navigation item.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link ds-nav-link-active\" href=\"#work\">Work</a><a class=\"ds-nav-link\" href=\"#about\">About</a></nav>",
+      "css": ".ds-nav{display:flex;gap:24px}.ds-nav-link{color:#9ca3af;text-decoration:none;text-transform:uppercase;font:500 13px/1.2 \"JetBrains Mono\",monospace;letter-spacing:.08em}.ds-nav-link:hover,.ds-nav-link:focus-visible,.ds-nav-link-active{color:#22c55e}.ds-nav-link:focus-visible{outline:2px solid #86efac;outline-offset:4px}"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "nav-link-active",
+      "description": "Compact technical status or skill tag.",
+      "html": "<span class=\"ds-chip\">PostgreSQL</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;padding:6px 12px;border:1px solid #14532d;border-radius:9999px;background:#111827;color:#4ade80;font:500 12px/1 \"JetBrains Mono\",monospace}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Circuit Atelier",
+    "overview": "The portfolio is a calm technical instrument rather than a conventional showcase. The page pairs a clear editorial hierarchy with a restrained circuit motif: green network nodes, cursor effects, restrained terminal surfaces, and precise timing carry the identity.",
+    "keyCharacteristics": [
+      "Inter for readable structure; JetBrains Mono for technical labels and signature interactions.",
+      "Green is the identity accent, not a general decorative wash.",
+      "White/light and near-black/dark themes behave as two complete presentations, not as inversions of isolated elements.",
+      "Animation explains arrival, collision, selection, or state; it does not delay access to content."
+    ],
+    "rules": [
+      { "name": "The Signal Rule", "body": "Green should identify state or meaning. Do not spread it across large neutral areas merely to add brand color.", "section": "colors" },
+      { "name": "The Theme Rule", "body": "Preserve equivalent contrast and hierarchy across light and dark preferences; dark mode is a complete theme, not a color swap.", "section": "colors" },
+      { "name": "The Depth Rule", "body": "Depth should clarify hierarchy, not make every surface float.", "section": "elevation" }
+    ],
+    "dos": [
+      "Preserve green as a meaningful technical accent.",
+      "Keep content in the existing 64rem reading rail and let sections breathe.",
+      "Use JetBrains Mono for controls and labels that have a technical role.",
+      "Maintain keyboard focus and reduced-motion behavior."
+    ],
+    "donts": [
+      "Add soft broad shadows to every panel or button.",
+      "Replace the incumbent green/charcoal identity with generic warm neutrals.",
+      "Add repeated section kickers or decorative section numbering.",
+      "Animate content at the cost of readability or immediate access."
+    ]
+  }
+}
