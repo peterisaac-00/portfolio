@@ -173,7 +173,7 @@ export default function HeroActions() {
           aria-label="View my resume"
         >
           <span className="resume-orb__letters" aria-hidden="true">
-            CV
+            Resume
           </span>
         </button>
         <a
