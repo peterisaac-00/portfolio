@@ -88,34 +88,6 @@
   background: #08110c;
 }
 
-.resume-toolbar__title {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: #d1fae5;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.resume-toolbar__title > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.resume-toolbar__indicator {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 9px rgba(74, 222, 128, 0.62);
-}
-
 .resume-toolbar__controls {
   display: flex;
   flex: 0 0 auto;
@@ -259,11 +231,6 @@
     gap: 8px;
     min-height: 0;
     padding: 12px;
-  }
-
-  .resume-toolbar__title {
-    width: 100%;
-    font-size: 0.76rem;
   }
 
   .resume-toolbar__controls {

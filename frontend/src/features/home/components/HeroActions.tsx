@@ -202,7 +202,7 @@ export default function HeroActions() {
                 className="resume-dialog"
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="resume-dialog-title"
+                aria-label="Resume viewer"
                 tabIndex={-1}
                 ref={dialogRef}
                 initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.99 }}
@@ -211,10 +211,6 @@ export default function HeroActions() {
                 transition={{ duration: reduceMotion ? 0 : 0.22 }}
               >
                 <header className="resume-toolbar">
-                  <h2 className="resume-toolbar__title" id="resume-dialog-title">
-                    <span className="resume-toolbar__indicator" aria-hidden="true" />
-                    <span title={RESUME_FILENAME}>{RESUME_FILENAME}</span>
-                  </h2>
                   <div className="resume-toolbar__controls">
                     {pdfStatus === "ready" ? (
                       <a
