@@ -278,6 +278,8 @@ export default function FeedbackPage() {
   const [recommend, setRecommend] = useState<Recommend>(null);
   const [message, setMessage] = useState("");
   const [permission, setPermission] = useState(false);
+  const [website, setWebsite] = useState("");
+  const formStartedAtRef = useRef<number | null>(null);
   const [touched, setTouched] = useState({
     name: false,
     ratings: false,
@@ -292,6 +294,10 @@ export default function FeedbackPage() {
   const successTitleRef = useRef<HTMLHeadingElement>(null);
   const recommendYesRef = useRef<HTMLButtonElement>(null);
   const recommendUnsureRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    formStartedAtRef.current = Date.now();
+  }, []);
 
   /* Unlisted page: noindex/nofollow + descriptive title. */
   useEffect(() => {
@@ -425,6 +431,7 @@ export default function FeedbackPage() {
     }
     setSubmitting(true);
     setSubmitError(null);
+    const formStartedAt = formStartedAtRef.current ?? Date.now();
     void (async () => {
       try {
         await submitTestimonial({
@@ -436,6 +443,8 @@ export default function FeedbackPage() {
           communicationRating: ratings.communication,
           recommend: recommend === "yes",
           message: message.trim(),
+          website,
+          formStartedAt,
         });
         setSubmitted(true);
       } catch (err) {
@@ -519,6 +528,16 @@ export default function FeedbackPage() {
     </div>
   ) : (
     <form noValidate onSubmit={handleSubmit} aria-label="Feedback form">
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[10000px] h-px w-px overflow-hidden"
+      />
       <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S}>
         <div className="mb-6">
           <h1

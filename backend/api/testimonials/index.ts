@@ -1,13 +1,15 @@
 /* GET  /api/testimonials → ADMIN ONLY, all testimonials.
    POST /api/testimonials → public, creates a "pending" entry. */
 
+import { createHash } from "crypto";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import {
+  consumeSubmissionRateLimit,
   createTestimonial,
+  hasRecentDuplicateTestimonial,
   listTestimonials,
 } from "../../server/database.js";
 import {
-  checkRateLimit,
   getClientIp,
   isAdminRequest,
   methodNotAllowed,
@@ -32,9 +34,12 @@ export default async function handler(
     }
 
     if (req.method === "POST") {
-      // Light per-IP throttle on the public write path.
+      // Durable per-IP throttle shared across all Vercel instances.
       const ip = getClientIp(req);
-      const limit = checkRateLimit("submit:" + ip, 20, 60 * 60 * 1000);
+      const rateKey = createHash("sha256")
+        .update("testimonial:" + ip)
+        .digest("hex");
+      const limit = await consumeSubmissionRateLimit(rateKey, 5, 60 * 60);
       if (!limit.allowed) {
         res.setHeader("Retry-After", String(limit.retryAfterSec));
         res
@@ -45,6 +50,12 @@ export default async function handler(
       const result = validateNewTestimonial(parseJsonBody(req));
       if (result.ok === false) {
         res.status(400).json({ error: result.error });
+        return;
+      }
+      if (await hasRecentDuplicateTestimonial(result.value)) {
+        res.status(409).json({
+          error: "This feedback was already submitted recently.",
+        });
         return;
       }
       const item = await createTestimonial(result.value);

@@ -49,6 +49,8 @@ export interface NewTestimonialInput {
   communicationRating: number;
   recommend: boolean;
   message: string;
+  website?: string;
+  formStartedAt?: number;
 }
 
 /** Thrown for non-2xx API responses. `status` lets callers

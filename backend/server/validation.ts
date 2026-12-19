@@ -25,6 +25,8 @@ export type TestimonialStatus = "pending" | "approved" | "rejected";
 const NAME_MAX = 100;
 const COMPANY_MAX = 120;
 const MESSAGE_MAX = 1000;
+const MIN_FORM_AGE_MS = 1200;
+const MAX_FORM_AGE_MS = 24 * 60 * 60 * 1000;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
@@ -38,6 +40,24 @@ function isIntInRange(v: unknown, min: number, max: number): v is number {
 
 export function validateNewTestimonial(body: unknown): ValidationResult {
   if (!isRecord(body)) return { ok: false, error: "Invalid request body." };
+
+  const honeypot = body.website;
+  if (typeof honeypot === "string" && honeypot.trim().length > 0) {
+    return { ok: false, error: "Invalid submission." };
+  }
+
+  const formStartedAt = body.formStartedAt;
+  const formAge =
+    typeof formStartedAt === "number" && Number.isFinite(formStartedAt)
+      ? Date.now() - formStartedAt
+      : Number.NaN;
+  if (
+    !Number.isInteger(formStartedAt) ||
+    formAge < MIN_FORM_AGE_MS ||
+    formAge > MAX_FORM_AGE_MS
+  ) {
+    return { ok: false, error: "Please keep the form open briefly and try again." };
+  }
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
   if (name.length === 0) return { ok: false, error: "Name is required." };
