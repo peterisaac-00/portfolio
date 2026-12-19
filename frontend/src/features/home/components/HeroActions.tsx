@@ -119,7 +119,7 @@ export default function HeroActions() {
             if (cancelled) return;
           }
         }
-        await wait(250);
+        await wait(248);
       }
 
       if (!cancelled) setModalStage("viewer");
