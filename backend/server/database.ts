@@ -80,15 +80,25 @@ function getPool(): Pool {
         "No PostgreSQL connection string is configured. Set POSTGRES_URL or connect a Neon database."
       );
     }
+    const isProduction =
+      process.env.VERCEL_ENV === "production" ||
+      process.env.NODE_ENV === "production";
+    const localTlsDisabled =
+      process.env.POSTGRES_SSLMODE === "disable" && !isProduction;
+    const postgresCa = process.env.POSTGRES_CA?.replace(/\\n/g, "\n");
+
     globalThis.__portfolioPgPool = new Pool({
       connectionString,
       max: 1,
-      // Hosted Postgres (Supabase / Vercel) requires TLS. Local dev
-      // can opt out with POSTGRES_SSLMODE=disable.
-      ssl:
-        process.env.POSTGRES_SSLMODE === "disable"
-          ? false
-          : { rejectUnauthorized: false },
+      // Verify the server certificate by default. POSTGRES_CA may contain
+      // a provider CA certificate; escaped newlines are accepted for Vercel
+      // environment variables. Only local development may explicitly opt out.
+      ssl: localTlsDisabled
+        ? false
+        : {
+            rejectUnauthorized: true,
+            ...(postgresCa ? { ca: postgresCa } : {}),
+          },
     });
     // An idle-connection termination from the DB/pooler side emits
     // "error" on the pool — without a listener that is an uncaught
