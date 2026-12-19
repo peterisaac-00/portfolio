@@ -516,7 +516,7 @@ function About() {
             {stats.map((s, _i) => (
                 <motion.div
                   key={s.label}
-                  className="p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900"
+                  className="p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900 transition-all duration-300"
                   variants={{
                     hidden: { opacity: 0, x: -60 },
                     visible: {
