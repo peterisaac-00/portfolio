@@ -91,6 +91,7 @@
 .resume-toolbar__controls {
   display: flex;
   flex: 0 0 auto;
+  margin-left: auto;
   align-items: center;
   gap: 10px;
 }
