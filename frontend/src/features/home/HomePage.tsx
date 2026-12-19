@@ -458,7 +458,7 @@ function About() {
 
   const stats = [
     { value: "20", label: "Years Old" },
-    { value: "1+", label: "Years Coding" },
+    { value: "1+", label: "Experience" },
     { value: "∞", label: "Curiosity" },
   ];
 
@@ -516,7 +516,7 @@ function About() {
             {stats.map((s, _i) => (
                 <motion.div
                   key={s.label}
-                  className="p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900 hover:shadow-md hover:border-green-200 dark:hover:border-green-700 transition-all duration-300"
+                  className="p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900"
                   variants={{
                     hidden: { opacity: 0, x: -60 },
                     visible: {
