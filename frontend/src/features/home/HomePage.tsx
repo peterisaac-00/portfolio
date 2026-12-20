@@ -953,30 +953,31 @@ function ProjectModal({
         exit={{ opacity: 0 }}
       />
 
-      {/* Modal content — 75% of viewport */}
+      {/* Generous two-column modal: the preview stays on the left at every
+          desktop size, while preserving the full project screenshot. */}
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-modal-title"
-        className="relative z-10 grid h-[min(760px,calc(100vh-32px))] w-[82vw] max-w-[1024px] grid-cols-1 grid-rows-[42%_58%] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] lg:h-[min(720px,78vh)] lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,.85fr)] lg:grid-rows-1"
+        className="relative z-10 grid h-[min(780px,calc(100vh-32px))] w-[94vw] max-w-[1180px] grid-cols-[minmax(120px,.78fr)_minmax(0,1.22fr)] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] shadow-2xl shadow-black/30 lg:h-[min(780px,86vh)] lg:grid-cols-[minmax(0,1.12fr)_minmax(380px,.88fr)]"
         initial={{ opacity: 0, scale: 0.92, y: 30 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92, y: 30 }}
         transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
       >
-        <div className="relative min-w-0 overflow-hidden bg-[#0b1f17]">
+        <div className="relative min-w-0 overflow-hidden bg-[#031c15] p-3 sm:p-4 lg:p-5">
           <img
             src={project.image}
             alt={`${project.name} project preview`}
-            className="block h-full w-full object-cover"
+            className="block h-full w-full rounded-xl object-contain shadow-[0_20px_50px_rgba(0,0,0,0.28)]"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-emerald-950/20"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-emerald-950/25"
           />
         </div>
 
-        <div className="relative flex min-h-0 min-w-0 flex-col overflow-y-auto p-6 text-[#f3f4f6] sm:p-8 lg:p-10"
+        <div className="relative flex min-h-0 min-w-0 flex-col overflow-y-auto p-5 text-[#f3f4f6] sm:p-8 lg:p-10"
           style={{ background: "linear-gradient(145deg, #064e3b, #022c22)" }}
         >
           <button
@@ -1113,8 +1114,8 @@ function Projects() {
                   key={p.name}
                   className={
                     i > 0
-                      ? "group relative overflow-hidden p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] cursor-default pointer-events-none select-none"
-                      : "group relative p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] cursor-pointer"
+                      ? "group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-default pointer-events-none select-none"
+                      : "group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-emerald-600/30 hover:shadow-[0_22px_42px_-24px_rgba(6,78,59,0.42)] dark:border-white/[0.07] dark:bg-white/[0.04] dark:hover:border-green-400/25 cursor-pointer"
                   }
                   initial={{ opacity: 0, y: 30 }}
                   animate={inView ? { opacity: 1, y: 0 } : {}}
@@ -1124,7 +1125,7 @@ function Projects() {
                   tabIndex={i > 0 ? -1 : undefined}
                 >
                   <div
-                  className="flex min-h-[188px] gap-4"
+                    className="flex min-h-[220px] gap-0"
                     aria-hidden={i > 0 ? true : undefined}
                     style={
                       i > 0
@@ -1137,22 +1138,26 @@ function Projects() {
                         : undefined
                     }
                   >
-                   {/* Reserved image area extends through the full card height. */}
+                   {/* The image is the card's left visual panel, not a second card inside it. */}
                     <div
                       aria-hidden="true"
-                      className="flex-shrink-0 w-24 self-stretch rounded-xl border border-emerald-900/10 bg-emerald-950/[0.03] dark:border-white/[0.06] sm:w-28"
+                      className="relative w-[34%] min-w-[116px] flex-shrink-0 self-stretch overflow-hidden bg-emerald-950/[0.07] sm:w-[42%]"
                     >
                       {i === 0 && (
                         <img
                           src={p.image}
                           alt=""
-                          className="h-full w-full rounded-xl object-cover"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                         />
                       )}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-white/20 dark:to-[#0b1f17]/35"
+                      />
                     </div>
 
                     {/* Text content */}
-                    <div className="flex-1 min-w-0">
+                    <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
                      {/* Status dot + name */}
                      <div className="flex items-center gap-2 mb-2">
                        <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-green-400" />
@@ -1161,7 +1166,7 @@ function Projects() {
                        </h3>
                      </div>
 
-                     <p className="text-slate-700 dark:text-gray-300 text-sm leading-relaxed mb-3 line-clamp-3">
+                     <p className="mb-4 text-sm leading-relaxed text-slate-700 line-clamp-3 dark:text-gray-300">
                        {p.desc}
                      </p>
 
