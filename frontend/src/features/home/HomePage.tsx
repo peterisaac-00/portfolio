@@ -953,13 +953,13 @@ function ProjectModal({
         exit={{ opacity: 0 }}
       />
 
-      {/* Generous two-column modal: the preview stays on the left at every
-          desktop size, while preserving the full project screenshot. */}
+      {/* On phones the preview leads the reading flow; at desktop widths the
+          modal returns to its deliberate side-by-side composition. */}
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-modal-title"
-        className="relative z-10 grid h-[min(780px,calc(100vh-32px))] w-[94vw] max-w-[1180px] grid-cols-[minmax(120px,.78fr)_minmax(0,1.22fr)] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] shadow-2xl shadow-black/30 lg:h-[min(780px,86vh)] lg:grid-cols-[minmax(0,1.12fr)_minmax(380px,.88fr)]"
+        className="relative z-10 grid h-[min(780px,calc(100vh-32px))] w-[94vw] max-w-[1180px] grid-cols-1 grid-rows-[42%_58%] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] shadow-2xl shadow-black/30 sm:h-[min(780px,86vh)] sm:grid-cols-[minmax(0,1.12fr)_minmax(320px,.88fr)] sm:grid-rows-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(380px,.88fr)]"
         initial={{ opacity: 0, scale: 0.92, y: 30 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92, y: 30 }}
@@ -1150,10 +1150,6 @@ function Projects() {
                           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                         />
                       )}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-white/20 dark:to-[#0b1f17]/35"
-                      />
                     </div>
 
                     {/* Text content */}
@@ -1182,6 +1178,16 @@ function Projects() {
                      </div>
                    </div>
                  </div>
+
+                 {/* Let the bright preview softly spill into the content;
+                     this is intentionally the image fading outward, never a
+                     content-colored layer pushed back over the image. */}
+                 {i === 0 && (
+                   <div
+                     aria-hidden="true"
+                     className="pointer-events-none absolute inset-y-0 left-[34%] z-[1] w-14 bg-gradient-to-r from-white/90 via-white/35 to-transparent dark:from-emerald-50/20 dark:via-emerald-50/[0.07] sm:left-[42%]"
+                   />
+                 )}
 
                    {i === 0 && (
                      <span
