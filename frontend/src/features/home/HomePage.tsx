@@ -1113,13 +1113,12 @@ function Projects() {
                   key={p.name}
                   className={
                     i > 0
-                      ? "group relative overflow-hidden p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] transition-[background-color,border-color] duration-500 cursor-default pointer-events-none select-none"
-                      : "group relative p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] hover:bg-emerald-50/80 dark:hover:bg-white/[0.08] hover:border-emerald-700/20 dark:hover:border-green-400/20 transition-[background-color,border-color] duration-500 cursor-pointer"
+                      ? "group relative overflow-hidden p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] cursor-default pointer-events-none select-none"
+                      : "group relative p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] cursor-pointer"
                   }
                   initial={{ opacity: 0, y: 30 }}
                   animate={inView ? { opacity: 1, y: 0 } : {}}
                   transition={{ duration: 0.6, delay: i * 0.12 }}
-                  whileHover={i === 0 ? { y: -6, transition: { duration: 0.25 } } : undefined}
                   onClick={i === 0 ? () => setSelected(p) : undefined}
                   aria-disabled={i > 0 || undefined}
                   tabIndex={i > 0 ? -1 : undefined}
@@ -1156,7 +1155,7 @@ function Projects() {
                     <div className="flex-1 min-w-0">
                      {/* Status dot + name */}
                      <div className="flex items-center gap-2 mb-2">
-                       <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-green-400 group-hover:shadow-[0_0_8px_rgba(5,150,105,0.16)] dark:group-hover:shadow-[0_0_8px_rgba(74,222,128,0.5)] transition-shadow" />
+                       <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-green-400" />
                        <h3 className="text-lg font-bold text-emerald-800 dark:text-green-300">
                          {p.name}
                        </h3>
@@ -1182,7 +1181,7 @@ function Projects() {
                    {i === 0 && (
                      <span
                        aria-hidden="true"
-                       className="absolute bottom-4 right-4 z-10 grid h-[38px] w-[38px] scale-[0.85] place-items-center rounded-full border border-emerald-900/15 bg-emerald-950/[0.06] text-emerald-800/75 opacity-0 backdrop-blur-[2px] transition-[opacity,transform] duration-200 group-hover:scale-100 group-hover:opacity-90 dark:border-green-400/15 dark:bg-white/[0.06] dark:text-green-200/80"
+                       className="absolute bottom-4 right-4 z-10 grid h-[38px] w-[38px] place-items-center rounded-full border border-emerald-900/15 bg-emerald-950/[0.06] text-emerald-800/75 opacity-0 group-hover:opacity-90 dark:border-green-400/15 dark:bg-white/[0.06] dark:text-green-200/80"
                      >
                        <svg
                          className="h-4 w-4"
