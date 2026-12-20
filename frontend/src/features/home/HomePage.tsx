@@ -1111,6 +1111,17 @@ function Projects() {
                        {p.desc}
                      </p>
 
+                     <div onClick={(event) => event.stopPropagation()} className="mb-3">
+                       <button
+                         type="button"
+                         disabled
+                         aria-disabled="true"
+                         className="rounded-full border border-emerald-700/20 dark:border-green-400/20 px-3 py-1 text-xs font-medium text-emerald-800/60 dark:text-green-300/60 cursor-not-allowed"
+                       >
+                         Read more
+                       </button>
+                     </div>
+
                      <div className="flex flex-wrap gap-1.5">
                        {p.tech.map((t) => (
                          <span
