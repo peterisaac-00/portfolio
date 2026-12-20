@@ -822,13 +822,13 @@ interface Project {
 
 const projects: Project[] = [
   {
-    name: "FlowEngine",
-    desc: "A high-performance workflow orchestration engine in Go. Handles complex DAG-based task scheduling with automatic retries and real-time observability.",
+    name: "Webhook Delivery System",
+    desc: "A reliable webhook delivery system with a dedicated frontend for monitoring delivery attempts, retries, and webhook status.",
     fullDesc:
-      "FlowEngine is a production-grade workflow orchestration engine written in Go, designed to manage complex DAG-based task pipelines at scale. It features automatic retry mechanisms with exponential backoff, failure recovery with checkpointing, and a real-time observability dashboard. The engine supports dynamic workflow composition, parallel execution branches, and conditional routing. Built with gRPC for efficient inter-service communication and PostgreSQL for durable state management, FlowEngine can process thousands of workflow transitions per second while maintaining strict consistency guarantees.",
-    tech: ["Python", "Docker", "SQLite", "Git"],
-    github: "https://github.com/peterisaac/flowengine",
-    demo: "https://flowengine.demo.dev",
+      "Webhook Delivery System is a project for sending, tracking, and managing webhook deliveries. The live frontend provides a focused interface for monitoring delivery activity and system status.",
+    tech: ["React", "TypeScript", "Webhooks", "Vercel"],
+    github: "https://github.com/peterisaac-00/Webhook-Delivery-System",
+    demo: "https://webhook-delivery-frontend-nu.vercel.app/",
   },
   {
     name: "DataPipeline",
@@ -858,13 +858,6 @@ const projects: Project[] = [
     demo: "https://netguard.demo.dev",
   },
 ];
-
-/* ────────────────────────────────────────────
-   TEMPORARY LOCK — set to false to restore
-   interactive project cards. Single switch:
-   no other code changes needed.
-   ──────────────────────────────────────────── */
-const SHOW_COMING_SOON = true;
 
 /* ────────────────────────────────────────────
    PROJECT DETAIL MODAL
@@ -1062,29 +1055,23 @@ function Projects() {
 <motion.article
                   key={p.name}
                   className={
-                    SHOW_COMING_SOON
+                    i > 0
                       ? "group relative overflow-hidden p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] transition-[background-color,border-color] duration-500 cursor-default pointer-events-none select-none"
                       : "group relative p-5 pb-6 rounded-2xl bg-white/70 dark:bg-white/[0.04] backdrop-blur-sm border border-emerald-900/10 dark:border-white/[0.07] hover:bg-emerald-50/80 dark:hover:bg-white/[0.08] hover:border-emerald-700/20 dark:hover:border-green-400/20 transition-[background-color,border-color] duration-500 cursor-pointer"
                   }
                   initial={{ opacity: 0, y: 30 }}
                   animate={inView ? { opacity: 1, y: 0 } : {}}
                   transition={{ duration: 0.6, delay: i * 0.12 }}
-                  whileHover={
-                    SHOW_COMING_SOON
-                      ? undefined
-                      : { y: -6, transition: { duration: 0.25 } }
-                  }
-                  onClick={
-                    SHOW_COMING_SOON ? undefined : () => setSelected(p)
-                  }
-                  aria-disabled={SHOW_COMING_SOON || undefined}
-                  tabIndex={SHOW_COMING_SOON ? -1 : undefined}
+                  whileHover={i === 0 ? { y: -6, transition: { duration: 0.25 } } : undefined}
+                  onClick={i === 0 ? () => setSelected(p) : undefined}
+                  aria-disabled={i > 0 || undefined}
+                  tabIndex={i > 0 ? -1 : undefined}
                 >
                   <div
                     className="flex gap-4"
-                    aria-hidden={SHOW_COMING_SOON ? true : undefined}
+                    aria-hidden={i > 0 ? true : undefined}
                     style={
-                      SHOW_COMING_SOON
+                      i > 0
                         ? {
                             filter: "blur(var(--lock-blur, 2.5px))",
                             opacity: "var(--lock-opacity, 0.75)",
@@ -1094,8 +1081,7 @@ function Projects() {
                         : undefined
                     }
                   >
-                   {/* Reserved image area — projects are still coming soon,
-                       so keep the card geometry without loading an image. */}
+                   {/* Reserved image area for the project image to be added later. */}
                     <div
                       aria-hidden="true"
                       className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-emerald-900/10 dark:border-white/[0.06]"
@@ -1128,8 +1114,8 @@ function Projects() {
                    </div>
                  </div>
 
-                  {/* Click hint — always visible; transparency comes from text-green-400/40 */}
-                  {SHOW_COMING_SOON && (
+                  {/* Keep future projects visibly locked until their details are ready. */}
+                  {i > 0 && (
                     <div
                       className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl pointer-events-none"
                       style={{
@@ -1142,11 +1128,10 @@ function Projects() {
                     >
                       <span
                         role="status"
-                        aria-label="Coming soon"
-                        className="coming-soon-chip font-mono"
+                        aria-label="Locked project"
+                        className="locked-project-chip font-mono"
                       >
-                        <span aria-hidden="true">&gt; coming_soon</span>
-                        <span aria-hidden="true" className="coming-soon-cursor">_</span>
+                        <span aria-hidden="true">&gt; locked</span>
                       </span>
                     </div>
                   )}
