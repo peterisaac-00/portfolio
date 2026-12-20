@@ -513,23 +513,6 @@ function About() {
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}
           >
-            <motion.div
-              variants={{
-                hidden: { opacity: 0, x: -60 },
-                visible: {
-                  opacity: 1,
-                  x: 0,
-                  transition: { duration: 0.5, ease: "easeOut" },
-                },
-              }}
-              className="overflow-hidden rounded-2xl border border-green-100/80 bg-white dark:border-green-900 dark:bg-gray-950"
-            >
-              <img
-                src="/peter-isaac.jpg"
-                alt="Peter Isaac"
-                className="aspect-[4/3] w-full object-cover"
-              />
-            </motion.div>
             {stats.map((s, _i) => (
                 <motion.div
                   key={s.label}
@@ -1115,7 +1098,7 @@ function Projects() {
                   className={
                     i > 0
                       ? "group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-default pointer-events-none select-none"
-                      : "group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-emerald-600/30 hover:shadow-[0_22px_42px_-24px_rgba(6,78,59,0.42)] dark:border-white/[0.07] dark:bg-white/[0.04] dark:hover:border-green-400/25 cursor-pointer"
+                      : "group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-pointer"
                   }
                   initial={{ opacity: 0, y: 30 }}
                   animate={inView ? { opacity: 1, y: 0 } : {}}
@@ -1155,7 +1138,7 @@ function Projects() {
                         <img
                           src={p.image}
                           alt=""
-                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                          className="h-full w-full object-cover"
                         />
                       )}
                     </div>
@@ -1169,8 +1152,7 @@ function Projects() {
                       }
                     >
                      {/* Status dot + name */}
-                     <div className="flex items-center gap-2 mb-2">
-                       <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-green-400" />
+                     <div className="mb-2">
                        <h3 className="text-lg font-bold text-emerald-800 dark:text-green-300">
                          {p.name}
                        </h3>
