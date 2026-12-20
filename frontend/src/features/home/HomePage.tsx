@@ -513,6 +513,23 @@ function About() {
             whileInView="visible"
             viewport={{ once: true, amount: 0.3 }}
           >
+            <motion.div
+              variants={{
+                hidden: { opacity: 0, x: -60 },
+                visible: {
+                  opacity: 1,
+                  x: 0,
+                  transition: { duration: 0.5, ease: "easeOut" },
+                },
+              }}
+              className="overflow-hidden rounded-2xl border border-green-100/80 bg-white dark:border-green-900 dark:bg-gray-950"
+            >
+              <img
+                src="/peter-isaac.jpg"
+                alt="Peter Isaac"
+                className="aspect-[4/3] w-full object-cover"
+              />
+            </motion.div>
             {stats.map((s, _i) => (
                 <motion.div
                   key={s.label}
@@ -820,6 +837,7 @@ interface Project {
   demo: string;
   category: string;
   image: string;
+  paragraphs?: string[];
 }
 
 const projects: Project[] = [
@@ -843,6 +861,12 @@ const projects: Project[] = [
     demo: "https://webhook-delivery-frontend-nu.vercel.app/",
     category: "Backend system",
     image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=88",
+    paragraphs: [
+      "A production-oriented webhook platform built to make event delivery reliable, observable, and easy to manage.",
+      "The application accepts webhook events, queues delivery jobs, sends requests to external endpoints, and records every attempt from acceptance to final outcome.",
+      "A dedicated frontend gives visibility into delivery activity, request status, failures, and retry behavior without losing track of what happened at each stage.",
+      "Redis supports fast asynchronous processing, PostgreSQL stores webhook data and delivery history, and Docker provides a consistent deployment setup across Railway and Vercel.",
+    ],
   },
   {
     name: "DataPipeline",
@@ -958,7 +982,7 @@ function ProjectModal({
           <button
             ref={closeButtonRef}
             onClick={onClose}
-            className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full border border-white/[0.12] bg-white/[0.06] text-[#f3f4f6] transition-colors hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-green-400 lg:right-[18px] lg:top-[18px]"
+            className="absolute z-20 right-4 top-4 grid h-10 w-10 place-items-center rounded-full border border-white/[0.12] bg-white/[0.06] text-[#f3f4f6] transition-colors hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-green-400 lg:right-[18px] lg:top-[18px]"
             aria-label="Close project details"
           >
             <svg
@@ -986,9 +1010,26 @@ function ProjectModal({
             {project.name}
           </h2>
 
-          <p className="m-0 text-[13px] leading-[1.72] text-[#d1d5db] lg:text-[15px]">
-            {project.fullDesc}
-          </p>
+          {project.paragraphs ? (
+            <div className="text-[13px] leading-[1.72] text-[#d1d5db] lg:text-[15px]">
+              {project.paragraphs.map((paragraph, index) => (
+                <p
+                  key={paragraph}
+                  className="m-0"
+                  style={{
+                    marginBottom:
+                      index < project.paragraphs!.length - 1 ? "20px" : "0",
+                  }}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="m-0 text-[13px] leading-[1.72] text-[#d1d5db] lg:text-[15px]">
+              {project.fullDesc}
+            </p>
+          )}
 
           <div className="mt-5 flex flex-wrap gap-2 lg:mt-[26px]">
             {project.tech.map((t) => (
@@ -1084,7 +1125,7 @@ function Projects() {
                   tabIndex={i > 0 ? -1 : undefined}
                 >
                   <div
-                    className="flex gap-4"
+                  className="flex min-h-[188px] gap-4"
                     aria-hidden={i > 0 ? true : undefined}
                     style={
                       i > 0
@@ -1097,11 +1138,19 @@ function Projects() {
                         : undefined
                     }
                   >
-                   {/* Reserved image area for the project image to be added later. */}
+                   {/* Reserved image area extends through the full card height. */}
                     <div
                       aria-hidden="true"
-                      className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-emerald-900/10 dark:border-white/[0.06]"
-                    />
+                      className="flex-shrink-0 w-24 self-stretch rounded-xl border border-emerald-900/10 bg-emerald-950/[0.03] dark:border-white/[0.06] sm:w-28"
+                    >
+                      {i === 0 && (
+                        <img
+                          src={p.image}
+                          alt=""
+                          className="h-full w-full rounded-xl object-cover"
+                        />
+                      )}
+                    </div>
 
                     {/* Text content */}
                     <div className="flex-1 min-w-0">
@@ -1117,17 +1166,6 @@ function Projects() {
                        {p.desc}
                      </p>
 
-                     <div onClick={(event) => event.stopPropagation()} className="mb-3">
-                       <button
-                         type="button"
-                         disabled
-                         aria-disabled="true"
-                         className="rounded-full border border-emerald-700/20 dark:border-green-400/20 px-3 py-1 text-xs font-medium text-emerald-800/60 dark:text-green-300/60 cursor-not-allowed"
-                       >
-                         Read more
-                       </button>
-                     </div>
-
                      <div className="flex flex-wrap gap-1.5">
                        {p.tech.map((t) => (
                          <span
@@ -1140,6 +1178,26 @@ function Projects() {
                      </div>
                    </div>
                  </div>
+
+                   {i === 0 && (
+                     <span
+                       aria-hidden="true"
+                       className="absolute bottom-4 right-4 z-10 grid h-[38px] w-[38px] scale-[0.85] place-items-center rounded-full border border-emerald-900/15 bg-emerald-950/[0.06] text-emerald-800/75 opacity-0 backdrop-blur-[2px] transition-[opacity,transform] duration-200 group-hover:scale-100 group-hover:opacity-90 dark:border-green-400/15 dark:bg-white/[0.06] dark:text-green-200/80"
+                     >
+                       <svg
+                         className="h-4 w-4"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         strokeWidth="2"
+                         strokeLinecap="round"
+                         strokeLinejoin="round"
+                       >
+                         <path d="M7 17L17 7" />
+                         <path d="M8 7h9v9" />
+                       </svg>
+                     </span>
+                   )}
 
                   {/* Keep future projects visibly locked until their details are ready. */}
                   {i > 0 && (
