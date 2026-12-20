@@ -818,6 +818,8 @@ interface Project {
   tech: string[];
   github: string;
   demo: string;
+  category: string;
+  image: string;
 }
 
 const projects: Project[] = [
@@ -839,6 +841,8 @@ const projects: Project[] = [
     ],
     github: "https://github.com/peterisaac-00/Webhook-Delivery-System",
     demo: "https://webhook-delivery-frontend-nu.vercel.app/",
+    category: "Backend system",
+    image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=88",
   },
   {
     name: "DataPipeline",
@@ -848,6 +852,8 @@ const projects: Project[] = [
     tech: ["Python", "MySQL", "Docker", "GitHub"],
     github: "https://github.com/peterisaac/datapipeline",
     demo: "https://datapipeline.demo.dev",
+    category: "Data platform",
+    image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=88",
   },
   {
     name: "CloudVault",
@@ -857,6 +863,8 @@ const projects: Project[] = [
     tech: ["Flask (Python)", "SQLite", "Postman", "Git"],
     github: "https://github.com/peterisaac/cloudvault",
     demo: "https://cloudvault.demo.dev",
+    category: "Distributed system",
+    image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=88",
   },
   {
     name: "NetGuard",
@@ -866,6 +874,8 @@ const projects: Project[] = [
     tech: ["React", "Django (Python)", "Postman", "Docker"],
     github: "https://github.com/peterisaac/netguard",
     demo: "https://netguard.demo.dev",
+    category: "API infrastructure",
+    image: "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1200&q=88",
   },
 ];
 
@@ -881,6 +891,8 @@ function ProjectModal({
   project: Project;
   onClose: () => void;
 }) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
   // Close on Escape key
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -894,6 +906,7 @@ function ProjectModal({
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
     return () => {
       document.body.style.overflow = prev;
     };
@@ -918,28 +931,38 @@ function ProjectModal({
 
       {/* Modal content — 75% of viewport */}
       <motion.div
-        className="relative z-10 w-full max-w-4xl bg-gradient-to-b from-emerald-950 to-emerald-900 rounded-3xl border border-white/10 overflow-hidden flex flex-col"
-        style={{ height: "75vh" }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="project-modal-title"
+        className="relative z-10 grid h-[min(760px,calc(100vh-32px))] w-[82vw] max-w-[1024px] grid-cols-1 grid-rows-[42%_58%] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] lg:h-[min(720px,78vh)] lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,.85fr)] lg:grid-rows-1"
         initial={{ opacity: 0, scale: 0.92, y: 30 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92, y: 30 }}
         transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 sm:px-8 pt-6 sm:pt-8 pb-4 border-b border-white/[0.06]">
-          <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-green-400 shadow-[0_0_10px_rgba(74,222,128,0.4)]" />
-            <h2 className="text-xl sm:text-2xl font-bold text-green-300">
-              {project.name}
-            </h2>
-          </div>
+        <div className="relative min-w-0 overflow-hidden bg-[#0b1f17]">
+          <img
+            src={project.image}
+            alt={`${project.name} project preview`}
+            className="block h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-emerald-950/20"
+          />
+        </div>
+
+        <div className="relative flex min-h-0 min-w-0 flex-col overflow-y-auto p-6 text-[#f3f4f6] sm:p-8 lg:p-10"
+          style={{ background: "linear-gradient(145deg, #064e3b, #022c22)" }}
+        >
           <button
+            ref={closeButtonRef}
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center transition-colors group"
-            aria-label="Close"
+            className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full border border-white/[0.12] bg-white/[0.06] text-[#f3f4f6] transition-colors hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-green-400 lg:right-[18px] lg:top-[18px]"
+            aria-label="Close project details"
           >
             <svg
-              className="w-4 h-4 text-slate-300 group-hover:text-white transition-colors"
+              className="h-[18px] w-[18px]"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -952,67 +975,50 @@ function ProjectModal({
               />
             </svg>
           </button>
-        </div>
 
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-6">
-          {/* Full description */}
-          <p className="text-slate-200 text-sm leading-relaxed">
+          <p className="mb-4 mr-[52px] text-[11px] font-mono font-semibold uppercase tracking-[0.12em] text-green-200 lg:mb-[18px]">
+            {project.category}
+          </p>
+          <h2
+            id="project-modal-title"
+            className="mb-4 max-w-[11ch] text-[32px] font-extrabold leading-[0.98] tracking-[-0.04em] sm:text-[38px] lg:mb-[18px] lg:text-[54px]"
+          >
+            {project.name}
+          </h2>
+
+          <p className="m-0 text-[13px] leading-[1.72] text-[#d1d5db] lg:text-[15px]">
             {project.fullDesc}
           </p>
 
-          {/* Tech stack */}
-          <div>
-            <h3 className="text-xs font-mono text-slate-300 uppercase tracking-widest mb-3">
-              Tech Stack
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {project.tech.map((t) => (
-                <span
-                  key={t}
-                  className="text-xs px-3 py-1.5 rounded-md bg-green-900/40 text-green-300/80 border border-green-800/30 font-mono"
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
+          <div className="mt-5 flex flex-wrap gap-2 lg:mt-[26px]">
+            {project.tech.map((t) => (
+              <span
+                key={t}
+                className="rounded-md border border-green-200/[0.18] bg-green-400/[0.08] px-[9px] py-[7px] font-mono text-[11px] font-semibold leading-none text-green-200"
+              >
+                {t}
+              </span>
+            ))}
           </div>
-        </div>
 
-        {/* Footer with links */}
-        <div className="px-6 sm:px-8 py-5 border-t border-white/[0.06] flex flex-wrap gap-3">
-          <a
-            href={project.github}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-white text-sm font-medium transition-colors"
-          >
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-            </svg>
-            View on GitHub
-          </a>
-          <a
-            href={project.demo}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-green-700 hover:bg-green-800 text-white text-sm font-semibold transition-colors"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
+          <div className="mt-auto flex flex-wrap gap-2.5 pt-5 lg:pt-7">
+            <a
+              href={project.demo}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#22c55e] bg-[#22c55e] px-[17px] text-[13px] font-bold text-[#052e16] transition-colors hover:bg-[#16a34a]"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
-              />
-            </svg>
-            Live Demo
-          </a>
+              Live Demo
+            </a>
+            <a
+              href={project.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/[0.12] px-[17px] text-[13px] font-bold text-white transition-colors hover:bg-white/[0.08]"
+            >
+              View code
+            </a>
+          </div>
         </div>
       </motion.div>
     </motion.div>
