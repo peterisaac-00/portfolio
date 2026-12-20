@@ -1125,7 +1125,11 @@ function Projects() {
                   tabIndex={i > 0 ? -1 : undefined}
                 >
                   <div
-                    className="flex min-h-[220px] gap-0"
+                    className={
+                      i === 0
+                        ? "flex min-h-[220px] flex-col gap-0 sm:flex-row"
+                        : "flex min-h-[220px] gap-0"
+                    }
                     aria-hidden={i > 0 ? true : undefined}
                     style={
                       i > 0
@@ -1141,7 +1145,11 @@ function Projects() {
                    {/* The image is the card's left visual panel, not a second card inside it. */}
                     <div
                       aria-hidden="true"
-                      className="relative w-[34%] min-w-[116px] flex-shrink-0 self-stretch overflow-hidden bg-emerald-950/[0.07] sm:w-[42%]"
+                      className={
+                        i === 0
+                          ? "relative h-[190px] w-full min-w-0 flex-shrink-0 overflow-hidden bg-emerald-950/[0.07] sm:h-auto sm:w-[42%] sm:min-w-[116px] sm:self-stretch"
+                          : "relative w-[34%] min-w-[116px] flex-shrink-0 self-stretch overflow-hidden bg-emerald-950/[0.07] sm:w-[42%]"
+                      }
                     >
                       {i === 0 && (
                         <img
@@ -1153,7 +1161,13 @@ function Projects() {
                     </div>
 
                     {/* Text content */}
-                    <div className="flex min-w-0 flex-1 flex-col p-5 sm:p-6">
+                    <div
+                      className={
+                        i === 0
+                          ? "flex min-w-0 flex-1 flex-col p-5 pt-11 sm:p-6"
+                          : "flex min-w-0 flex-1 flex-col p-5 sm:p-6"
+                      }
+                    >
                      {/* Status dot + name */}
                      <div className="flex items-center gap-2 mb-2">
                        <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-green-400" />
@@ -1179,13 +1193,14 @@ function Projects() {
                    </div>
                  </div>
 
-                 {/* Let the bright preview softly spill into the content;
-                     this is intentionally the image fading outward, never a
-                     content-colored layer pushed back over the image. */}
+                 {/* On phones the image leads the card and dissolves downward;
+                     from tablet width upward it returns to a left-to-right
+                     hand-off. In both cases the preview is what spills into
+                     the content, never the other way around. */}
                  {i === 0 && (
                    <div
                      aria-hidden="true"
-                     className="pointer-events-none absolute inset-y-0 left-[34%] z-[1] w-14 bg-gradient-to-r from-white/90 via-white/35 to-transparent dark:from-emerald-50/20 dark:via-emerald-50/[0.07] sm:left-[42%]"
+                     className="pointer-events-none absolute left-0 top-[190px] z-[1] h-14 w-full bg-gradient-to-b from-white/90 via-white/35 to-transparent dark:from-emerald-50/20 dark:via-emerald-50/[0.07] sm:inset-y-0 sm:left-[42%] sm:top-auto sm:h-auto sm:w-14 sm:bg-gradient-to-r"
                    />
                  )}
 
