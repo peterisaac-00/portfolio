@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Webhook delivery dashboard preview">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#052e2b"/><stop offset="1" stop-color="#166534"/></linearGradient></defs>
-  <rect width="640" height="420" rx="28" fill="url(#bg)"/>
-  <rect x="34" y="34" width="572" height="352" rx="18" fill="#071b1a" stroke="#34d399" stroke-opacity=".35"/>
-  <circle cx="68" cy="70" r="7" fill="#4ade80"/><circle cx="92" cy="70" r="7" fill="#facc15"/><circle cx="116" cy="70" r="7" fill="#fb7185"/>
-  <rect x="68" y="112" width="190" height="18" rx="9" fill="#a7f3d0" fill-opacity=".8"/><rect x="68" y="154" width="180" height="82" rx="12" fill="#0f3b32"/><rect x="274" y="154" width="144" height="82" rx="12" fill="#0f3b32"/><rect x="444" y="154" width="122" height="82" rx="12" fill="#0f3b32"/>
-  <path d="M70 320h490" stroke="#34d399" stroke-opacity=".3"/><path d="M90 320l65-45 54 25 77-72 58 34 91-65" fill="none" stroke="#4ade80" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

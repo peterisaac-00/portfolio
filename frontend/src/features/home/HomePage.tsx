@@ -1091,17 +1091,11 @@ function Projects() {
                         : undefined
                     }
                   >
-                   {/* Project image preview. The remaining gallery images are shown below. */}
+                   {/* Reserved image area for the project image to be added later. */}
                     <div
                       aria-hidden="true"
-                      className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 overflow-hidden rounded-xl border border-emerald-900/10 dark:border-white/[0.06]"
-                    >
-                      <img
-                        src="/project-preview-1.svg"
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
+                      className="flex-shrink-0 w-24 h-24 sm:w-28 sm:h-28 rounded-xl border border-emerald-900/10 dark:border-white/[0.06]"
+                    />
 
                     {/* Text content */}
                     <div className="flex-1 min-w-0">
@@ -1140,21 +1134,6 @@ function Projects() {
                      </div>
                    </div>
                  </div>
-
-                  {i === 0 && (
-                    <div className="relative mt-5 h-24 sm:h-28">
-                      <img
-                        src="/project-preview-2.svg"
-                        alt=""
-                        className="h-full w-[78%] rounded-xl border border-emerald-900/10 object-cover dark:border-white/[0.06]"
-                      />
-                      <img
-                        src="/project-preview-3.svg"
-                        alt=""
-                        className="absolute -right-8 -top-5 h-28 w-36 rounded-xl border-2 border-white object-cover shadow-xl dark:border-emerald-950"
-                      />
-                    </div>
-                  )}
 
                   {/* Keep future projects visibly locked until their details are ready. */}
                   {i > 0 && (
