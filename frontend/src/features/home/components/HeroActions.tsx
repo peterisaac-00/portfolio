@@ -161,10 +161,10 @@ export default function HeroActions() {
     <>
       <div className="hero-actions">
         <a
-          href="#skills"
+          href="#projects"
           className="hero-actions__link hero-actions__link--work px-6 py-3 rounded-full bg-green-700 dark:bg-green-700 text-white text-sm font-semibold hover:bg-green-800 dark:hover:bg-green-600 transition-colors duration-300"
         >
-          <span>Explore Skills</span>
+          <span>View My Work</span>
         </a>
         <button
           type="button"
