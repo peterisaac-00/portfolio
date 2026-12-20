@@ -274,7 +274,7 @@ export default function HeroActions() {
                         <p className="resume-viewer__message-title">
                           {pdfStatus === "checking"
                             ? "Preparing the document..."
-                            : "Resume PDF not found"}
+                            : "Resume not found"}
                         </p>
                         <p>
                           {pdfStatus === "checking"
