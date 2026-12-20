@@ -860,7 +860,7 @@ const projects: Project[] = [
     github: "https://github.com/peterisaac-00/Webhook-Delivery-System",
     demo: "https://webhook-delivery-frontend-nu.vercel.app/",
     category: "Backend system",
-    image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=88",
+    image: "/webhook-delivery-system.png",
     paragraphs: [
       "A production-oriented webhook platform built to make event delivery reliable, observable, and easy to manage.",
       "The application accepts webhook events, queues delivery jobs, sends requests to external endpoints, and records every attempt from acceptance to final outcome.",
