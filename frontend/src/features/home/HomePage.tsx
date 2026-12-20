@@ -825,7 +825,7 @@ const projects: Project[] = [
     name: "Webhook Delivery System",
     desc: "A reliable webhook delivery system with a dedicated frontend for monitoring delivery attempts, retries, and webhook status.",
     fullDesc:
-      "Webhook Delivery System is a project for sending, tracking, and managing webhook deliveries. The live frontend provides a focused interface for monitoring delivery activity and system status.",
+      "Webhook Delivery System is a production-oriented platform designed to make webhook delivery reliable, observable, and easy to manage. It provides a complete flow for accepting webhook events, processing delivery jobs, sending requests to external endpoints, and tracking the outcome of every attempt from a single focused dashboard. The system is built with a clear separation between its frontend and backend, allowing delivery activity, request status, failures, and retry behavior to be monitored without losing visibility into what happened at each stage. Redis is used to support fast, dependable job processing, while PostgreSQL provides persistent storage for webhook data and delivery history. The architecture is containerized with Docker and deployed across Railway and Vercel, creating a practical foundation for running the application in a modern production environment. This project demonstrates a thoughtful approach to asynchronous processing, failure handling, backend API design, and building a clean operational experience around a technically complex workflow.",
     tech: [
       "React",
       "TypeScript",
