@@ -859,7 +859,7 @@ const projects: Project[] = [
     ],
     github: "https://github.com/peterisaac-00/Webhook-Delivery-System",
     demo: "https://webhook-delivery-frontend-nu.vercel.app/",
-    category: "Backend system",
+    category: "",
     image: "/webhook-delivery-system.png",
     paragraphs: [
       "A production-oriented webhook platform built to make event delivery reliable, observable, and easy to manage.",
