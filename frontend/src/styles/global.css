@@ -38,7 +38,7 @@
    shared font tokens) — no hardcoded colors.
    ──────────────────────────────────────────── */
 :root {
-  /* ── Locked project card styling ── */
+  /* ── Project "Coming Soon" lock — fine-tune here ── */
   --lock-blur: 2.5px;
   --lock-opacity: 0.75;
   --lock-overlay-blur: 1.5px;
@@ -141,9 +141,10 @@ html {
 }
 
 /* ────────────────────────────────────────────
-   Locked project terminal chip.
+   Locked project "coming_soon" terminal chip.
+   Theme-aware chip; only the cursor blinks.
    ──────────────────────────────────────────── */
-.locked-project-chip {
+.coming-soon-chip {
   width: fit-content;
   padding: 0.4rem 0.9rem;
   font-size: 0.85rem;
@@ -158,7 +159,7 @@ html {
 }
 
 @media (prefers-color-scheme: dark) {
-  .locked-project-chip {
+  .coming-soon-chip {
     color: var(--accent-green);
     text-shadow: 0 0 8px color-mix(in srgb, var(--accent-green) 50%, transparent);
     background: rgba(10, 25, 20, 0.6);
@@ -166,9 +167,22 @@ html {
   }
 }
 
+.coming-soon-cursor {
+  animation: coming-soon-blink 1s step-end infinite;
+}
+
+@keyframes coming-soon-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .coming-soon-cursor {
+    animation: none;
   }
 
 }

@@ -1128,10 +1128,11 @@ function Projects() {
                     >
                       <span
                         role="status"
-                        aria-label="Locked project"
-                        className="locked-project-chip font-mono"
+                        aria-label="Coming soon"
+                        className="coming-soon-chip font-mono"
                       >
-                        <span aria-hidden="true">&gt; locked</span>
+                        <span aria-hidden="true">&gt; coming_soon</span>
+                        <span aria-hidden="true" className="coming-soon-cursor">_</span>
                       </span>
                     </div>
                   )}
