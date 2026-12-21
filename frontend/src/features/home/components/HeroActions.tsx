@@ -274,12 +274,12 @@ export default function HeroActions() {
                         <p className="resume-viewer__message-title">
                           {pdfStatus === "checking"
                             ? "Preparing the document..."
-                            : "Resume not found"}
+                            : "Updated CV coming soon"}
                         </p>
                         <p>
                           {pdfStatus === "checking"
                             ? "Checking that the PDF is available."
-                            : `The resume has not been uploaded yet.`}
+                            : "Currently refreshing my resume with new projects feel free to reach out on LinkedIn or email in the meantime"}
                         </p>
                       </div>
                     )}
