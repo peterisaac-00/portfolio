@@ -49,6 +49,12 @@ function toClientTestimonial(t: Testimonial): ClientTestimonial {
   };
 }
 
+async function loadApprovedTestimonial(): Promise<ClientTestimonial | null> {
+  const items = await fetchApprovedTestimonials();
+  const first = getApprovedTestimonials(items)[0];
+  return first ? toClientTestimonial(first) : null;
+}
+
 const CARD_SHADOW =
   "0 4px 6px -1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.12)";
 
@@ -165,14 +171,13 @@ export default function Testimonials() {
   const [testimonial, setTestimonial] = useState<ClientTestimonial | null>(null);
   const [retryAttempt, setRetryAttempt] = useState(0);
 
+  /* Initial load (or explicit retry): show loading/error states. */
   useEffect(() => {
     let cancelled = false;
 
-    fetchApprovedTestimonials()
-      .then((items) => {
+    loadApprovedTestimonial()
+      .then((result) => {
         if (cancelled) return;
-        const first = getApprovedTestimonials(items)[0];
-        const result = first ? toClientTestimonial(first) : null;
         setTestimonial(result);
         setLoadState(result ? "success" : "empty");
       })
@@ -184,6 +189,49 @@ export default function Testimonials() {
       cancelled = true;
     };
   }, [retryAttempt]);
+
+  /* Returning to the portfolio tab/window (or restoring it from the
+     back/forward cache) silently checks for newly approved feedback.
+     A transient failure keeps the last visible state. */
+  useEffect(() => {
+    let cancelled = false;
+    let inFlight = false;
+
+    const refresh = () => {
+      if (inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
+      loadApprovedTestimonial()
+        .then((result) => {
+          if (cancelled) return;
+          setTestimonial(result);
+          setLoadState(result ? "success" : "empty");
+        })
+        .catch(() => {
+          /* Keep existing content on a background refresh failure. */
+        })
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh();
+    };
+
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, []);
 
   return (
     <section

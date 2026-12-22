@@ -160,9 +160,12 @@ export function deleteTestimonial(id: string): Promise<{ ok: boolean; id: string
 }
 
 /** Public read — only approved testimonials. Used by the
-    main site's Testimonials section. */
+    main site's Testimonials section. Never serve a cached copy
+    so a freshly approved testimonial appears immediately. */
 export function fetchApprovedTestimonials(): Promise<Testimonial[]> {
-  return request<Testimonial[]>("/api/testimonials/approved");
+  return request<Testimonial[]>("/api/testimonials/approved", {
+    cache: "no-store",
+  });
 }
 
 /* ── Admin session ── */
