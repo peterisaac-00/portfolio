@@ -47,10 +47,19 @@ CREATE TABLE IF NOT EXISTS testimonials (
   recommend BOOLEAN NOT NULL,
   message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 1000),
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  approved_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS testimonials_status_created_idx
   ON testimonials (status, created_at DESC);
+ALTER TABLE testimonials
+  ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ;
+UPDATE testimonials
+  SET approved_at = created_at
+  WHERE status = 'approved' AND approved_at IS NULL;
+CREATE INDEX IF NOT EXISTS testimonials_approved_order_idx
+  ON testimonials (approved_at ASC, created_at ASC, id ASC)
+  WHERE status = 'approved';
 CREATE TABLE IF NOT EXISTS testimonial_submission_limits (
   rate_key TEXT PRIMARY KEY,
   window_started_at TIMESTAMPTZ NOT NULL,
@@ -252,7 +261,7 @@ export async function listTestimonials(): Promise<DbTestimonial[]> {
 export async function listApprovedTestimonials(): Promise<DbTestimonial[]> {
   await ensureSchema();
   const result = await getPool().query(
-    "SELECT * FROM testimonials WHERE status = 'approved' ORDER BY created_at DESC"
+    "SELECT * FROM testimonials WHERE status = 'approved' ORDER BY approved_at ASC NULLS LAST, created_at ASC, id ASC"
   );
   return result.rows.map(mapRow);
 }
@@ -263,7 +272,14 @@ export async function updateTestimonialStatus(
 ): Promise<DbTestimonial | null> {
   await ensureSchema();
   const result = await getPool().query(
-    "UPDATE testimonials SET status = $2 WHERE id = $1 RETURNING *",
+    `UPDATE testimonials
+     SET status = $2,
+         approved_at = CASE
+           WHEN $2 = 'approved' THEN COALESCE(approved_at, now())
+           ELSE NULL
+         END
+     WHERE id = $1
+     RETURNING *`,
     [id, status]
   );
   if (result.rows.length === 0) return null;

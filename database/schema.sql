@@ -15,8 +15,20 @@ CREATE TABLE IF NOT EXISTS testimonials (
   recommend BOOLEAN NOT NULL,
   message TEXT NOT NULL CHECK (char_length(message) BETWEEN 1 AND 1000),
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  approved_at TIMESTAMPTZ
 );
 
 CREATE INDEX IF NOT EXISTS testimonials_status_created_idx
   ON testimonials (status, created_at DESC);
+
+ALTER TABLE testimonials
+  ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ;
+
+UPDATE testimonials
+  SET approved_at = created_at
+  WHERE status = 'approved' AND approved_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS testimonials_approved_order_idx
+  ON testimonials (approved_at ASC, created_at ASC, id ASC)
+  WHERE status = 'approved';

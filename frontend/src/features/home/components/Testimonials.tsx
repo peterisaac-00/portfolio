@@ -6,7 +6,7 @@ import {
 } from "../../../services/testimonials";
 
 /* ────────────────────────────────────────────
-   Client testimonial spotlight — public display card
+   Client testimonial carousel — public display cards
    on the main single-scrolling page, between Projects
    and Contact.
 
@@ -24,6 +24,7 @@ import {
    ──────────────────────────────────────────── */
 
 export interface ClientTestimonial {
+  id: string;
   name: string;
   /** Company / role, e.g. "Product Manager, TechFlow". */
   company: string;
@@ -35,9 +36,10 @@ export interface ClientTestimonial {
   message: string;
 }
 
-/* Display model → API model mapping (single spotlight entry). */
+/* Display model → API model mapping. */
 function toClientTestimonial(t: Testimonial): ClientTestimonial {
   return {
+    id: t.id,
     name: t.name,
     company: t.company ?? "",
     overall: t.overallRating,
@@ -49,10 +51,9 @@ function toClientTestimonial(t: Testimonial): ClientTestimonial {
   };
 }
 
-async function loadApprovedTestimonial(): Promise<ClientTestimonial | null> {
+async function loadApprovedTestimonials(): Promise<ClientTestimonial[]> {
   const items = await fetchApprovedTestimonials();
-  const first = getApprovedTestimonials(items)[0];
-  return first ? toClientTestimonial(first) : null;
+  return getApprovedTestimonials(items).map(toClientTestimonial);
 }
 
 /* Read-only overall-rating stars (public card shows only
@@ -151,22 +152,116 @@ function TestimonialCard({ t }: { t: ClientTestimonial }) {
   );
 }
 
+function TestimonialCarousel({
+  testimonials,
+  activeIndex,
+  onSelect,
+}: {
+  testimonials: ClientTestimonial[];
+  activeIndex: number;
+  onSelect: (id: string) => void;
+}) {
+  const active = testimonials[activeIndex];
+  if (!active) return null;
+
+  return (
+    <div className="w-full">
+      <div className="relative w-full pb-3">
+        {testimonials.length > 1 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-3 top-3 -bottom-4 rounded-2xl border opacity-50"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--accent-green)",
+            }}
+          />
+        )}
+        {testimonials.length > 2 && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-1.5 top-1 -bottom-2 rounded-2xl border opacity-70"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--accent-green)",
+            }}
+          />
+        )}
+        <article
+          id="testimonial-active-slide"
+          aria-label={`Feedback ${activeIndex + 1} of ${testimonials.length}`}
+          aria-roledescription="slide"
+          className="relative z-10 flex min-h-[420px] w-full items-center rounded-2xl border px-7 py-9 sm:px-14"
+          style={{
+            backgroundColor: "var(--surface)",
+            borderColor: "var(--border)",
+          }}
+        >
+          <TestimonialCard t={active} />
+        </article>
+      </div>
+      {testimonials.length > 1 && (
+        <div
+          role="group"
+          aria-label="Choose feedback"
+          className="mt-4 flex justify-center"
+        >
+          {testimonials.map((testimonial, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <button
+                key={testimonial.id}
+                type="button"
+                aria-label={`Show feedback ${index + 1} of ${testimonials.length}`}
+                aria-pressed={isActive}
+                aria-controls="testimonial-active-slide"
+                onClick={() => onSelect(testimonial.id)}
+                className="grid min-h-11 min-w-11 place-items-center rounded-full"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2.5 rounded-full transition-all duration-200 motion-reduce:transition-none ${
+                    isActive ? "w-6" : "w-2.5"
+                  }`}
+                  style={{
+                    backgroundColor: isActive
+                      ? "var(--accent-green)"
+                      : "var(--border)",
+                  }}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Testimonials() {
   const [loadState, setLoadState] = useState<
     "loading" | "success" | "empty" | "error"
   >("loading");
-  const [testimonial, setTestimonial] = useState<ClientTestimonial | null>(null);
+  const [testimonials, setTestimonials] = useState<ClientTestimonial[]>([]);
+  const [activeTestimonialId, setActiveTestimonialId] = useState<string | null>(
+    null
+  );
   const [retryAttempt, setRetryAttempt] = useState(0);
+  const foundActiveIndex = testimonials.findIndex(
+    (testimonial) => testimonial.id === activeTestimonialId
+  );
+  const activeIndex = foundActiveIndex >= 0 ? foundActiveIndex : 0;
 
   /* Initial load (or explicit retry): show loading/error states. */
   useEffect(() => {
     let cancelled = false;
 
-    loadApprovedTestimonial()
+    loadApprovedTestimonials()
       .then((result) => {
         if (cancelled) return;
-        setTestimonial(result);
-        setLoadState(result ? "success" : "empty");
+        setTestimonials(result);
+        setActiveTestimonialId(result[0]?.id ?? null);
+        setLoadState(result.length > 0 ? "success" : "empty");
       })
       .catch(() => {
         if (!cancelled) setLoadState("error");
@@ -187,11 +282,16 @@ export default function Testimonials() {
     const refresh = () => {
       if (inFlight || document.visibilityState !== "visible") return;
       inFlight = true;
-      loadApprovedTestimonial()
+      loadApprovedTestimonials()
         .then((result) => {
           if (cancelled) return;
-          setTestimonial(result);
-          setLoadState(result ? "success" : "empty");
+          setTestimonials(result);
+          setActiveTestimonialId((current) =>
+            current && result.some((item) => item.id === current)
+              ? current
+              : (result[0]?.id ?? null)
+          );
+          setLoadState(result.length > 0 ? "success" : "empty");
         })
         .catch(() => {
           /* Keep existing content on a background refresh failure. */
@@ -233,54 +333,63 @@ export default function Testimonials() {
 
       <div className="relative z-10 flex justify-center px-6">
         <div
-          aria-live="polite"
           aria-busy={loadState === "loading"}
-          className="flex min-h-[420px] w-full flex-col items-center justify-center px-7 py-9 text-center sm:px-14"
-          style={{
-            maxWidth: 810,
-            borderRadius: 16,
-            backgroundColor: "var(--surface)",
-            border: "1px solid var(--border)",
-          }}
+          aria-live="polite"
+          className="w-full"
+          style={{ maxWidth: 810 }}
         >
-          {loadState === "loading" && (
-            <p role="status" className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
-              Loading testimonials…
-            </p>
-          )}
-          {loadState === "success" && testimonial && (
-            <TestimonialCard t={testimonial} />
-          )}
-          {loadState === "empty" && (
-            <>
-              <p className="text-lg sm:text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
-                Testimonials coming soon
-              </p>
-              <p className="mt-2 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Approved client feedback will appear here.
-              </p>
-            </>
-          )}
-          {loadState === "error" && (
-            <>
-              <p role="alert" className="text-lg sm:text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
-                Testimonials are temporarily unavailable.
-              </p>
-              <p className="mt-2 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Please try again.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setTestimonial(null);
-                  setLoadState("loading");
-                  setRetryAttempt((current) => current + 1);
-                }}
-                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full border border-green-200 px-5 font-semibold text-green-800 hover:bg-green-50 dark:border-green-900 dark:text-green-400 dark:hover:bg-green-900/20"
-              >
-                Try again
-              </button>
-            </>
+          {loadState === "success" && testimonials.length > 0 ? (
+            <TestimonialCarousel
+              testimonials={testimonials}
+              activeIndex={activeIndex}
+              onSelect={setActiveTestimonialId}
+            />
+          ) : (
+            <div
+              className="flex min-h-[420px] w-full flex-col items-center justify-center rounded-2xl border px-7 py-9 text-center sm:px-14"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+              }}
+            >
+              {loadState === "loading" && (
+                <p role="status" className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
+                  Loading testimonials…
+                </p>
+              )}
+              {loadState === "empty" && (
+                <>
+                  <p className="text-lg sm:text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Testimonials coming soon
+                  </p>
+                  <p className="mt-2 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    Approved client feedback will appear here.
+                  </p>
+                </>
+              )}
+              {loadState === "error" && (
+                <>
+                  <p role="alert" className="text-lg sm:text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Testimonials are temporarily unavailable.
+                  </p>
+                  <p className="mt-2 text-[15px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    Please try again.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTestimonials([]);
+                      setActiveTestimonialId(null);
+                      setLoadState("loading");
+                      setRetryAttempt((current) => current + 1);
+                    }}
+                    className="mt-5 inline-flex min-h-11 items-center justify-center rounded-full border border-green-200 px-5 font-semibold text-green-800 hover:bg-green-50 dark:border-green-900 dark:text-green-400 dark:hover:bg-green-900/20"
+                  >
+                    Try again
+                  </button>
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>
