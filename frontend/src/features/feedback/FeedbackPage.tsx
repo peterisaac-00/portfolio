@@ -19,8 +19,11 @@ import { ApiError, submitTestimonial } from "../../services/testimonials";
 
 const MESSAGE_MAX = 1000;
 const MESSAGE_WARN_AT = 900;
-/* Dot presence before morph (spec: ~600–800ms). */
-const EXPAND_DELAY_MS = 450;
+/* Dot presence before morph (spec: ~600–800ms).
+   Must outlast the 700ms dot entrance animation: switching while
+   its scale/opacity is still animating makes Framer Motion measure
+   the card mid-pulse and leave the whole card scaled/offset. */
+const EXPAND_DELAY_MS = 750;
 /* Inner content waits until the box is ~80% grown. */
 const CONTENT_DELAY_S = 0.4;
 /* Smooth, confident spring — high damping, low bounce. */
@@ -203,7 +206,7 @@ function StarRating({
 
   return (
     <div
-      className="flex items-center gap-1"
+      className="flex items-center gap-0 min-[360px]:gap-1"
       role="radiogroup"
       aria-label={label}
       aria-invalid={invalid}
@@ -230,7 +233,7 @@ function StarRating({
             onFocus={() => setHover(s)}
             onBlur={() => setHover(0)}
             onClick={() => onChange(s)}
-            className="w-11 h-11 inline-grid place-items-center text-2xl leading-none transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="w-10 h-11 min-[360px]:w-11 shrink-0 inline-grid place-items-center text-2xl leading-none transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{ outlineColor: "var(--accent-green)" }}
           >
             <span
@@ -248,7 +251,7 @@ function StarRating({
       })}
       {value > 0 && (
         <span
-          className="ml-2 text-xs font-mono"
+          className="ml-1 min-[360px]:ml-2 text-xs font-mono"
           style={{ color: "var(--text-secondary)" }}
         >
           {value}/5
@@ -579,7 +582,7 @@ export default function FeedbackPage() {
                 required
                 aria-required="true"
                 aria-invalid={touched.name && Boolean(nameError)}
-                className="w-full px-4 py-3 rounded-xl text-[15px] transition focus:outline-none focus:ring-2"
+                className="w-full min-w-0 px-3 min-[360px]:px-4 py-3 rounded-xl text-base sm:text-[15px] transition focus:outline-none focus:ring-2"
                 style={{
                   backgroundColor: "var(--input-bg)",
                   border: "1px solid var(--border)",
@@ -607,7 +610,7 @@ export default function FeedbackPage() {
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
                 placeholder="Company or project name"
-                className="w-full px-4 py-3 rounded-xl text-[15px] transition focus:outline-none focus:ring-2"
+                className="w-full min-w-0 px-3 min-[360px]:px-4 py-3 rounded-xl text-base sm:text-[15px] transition focus:outline-none focus:ring-2"
                 style={{
                   backgroundColor: "var(--input-bg)",
                   border: "1px solid var(--border)",
@@ -696,7 +699,7 @@ export default function FeedbackPage() {
                       touch("recommend");
                     }}
                     onBlur={() => touch("recommend")}
-                    className="flex-1 min-h-11 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="flex-1 min-w-0 min-h-11 px-2 min-[360px]:px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center text-center leading-snug whitespace-normal min-[320px]:whitespace-nowrap transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={
                       selected
                         ? {
@@ -760,7 +763,7 @@ export default function FeedbackPage() {
               aria-required="true"
               aria-invalid={touched.message && Boolean(messageError)}
               aria-describedby="fb-message-count"
-              className="w-full px-4 py-3 rounded-xl text-[15px] leading-relaxed transition resize-y min-h-28 focus:outline-none focus:ring-2"
+              className="w-full min-w-0 px-3 min-[360px]:px-4 py-3 rounded-xl text-base sm:text-[15px] leading-relaxed transition resize-y min-h-32 min-[360px]:min-h-28 focus:outline-none focus:ring-2"
               style={{
                 backgroundColor: "var(--input-bg)",
                 border: "1px solid var(--border)",
@@ -854,12 +857,13 @@ export default function FeedbackPage() {
 
   return (
     <main
-      className="relative min-h-screen flex items-center justify-center antialiased overflow-hidden"
-      style={{ backgroundColor: "var(--page-bg)" }}
+      className="relative min-h-screen flex items-center justify-center antialiased overflow-x-clip"
+      style={{ backgroundColor: "var(--page-bg)", minHeight: "100dvh" }}
     >
-      {/* Mobile: card takes most of the viewport width with
-          comfortable side padding (px-6 = 24px each side). */}
-      <div className="relative z-10 w-full flex flex-col items-center px-6 py-8 sm:px-6 sm:py-12">
+      {/* Mobile: tighter side padding below 360px gives the card enough
+          room for full-size touch targets; 390px+ keeps the original
+          24px gutter. */}
+      <div className="relative z-10 w-full min-w-0 flex flex-col items-center px-3 min-[320px]:px-4 min-[360px]:px-5 min-[390px]:px-6 py-6 min-[360px]:py-8 sm:px-6 sm:py-12">
         {/* Back navigation sits above the card so it never
             interferes with the dot-morph layoutId animation.
             The row reserves its height from first paint
@@ -914,7 +918,7 @@ export default function FeedbackPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.25 }}
-            className="w-full p-5 sm:p-8"
+            className="w-full min-w-0 p-3.5 min-[360px]:p-5 sm:p-8"
             style={{
               maxWidth: 640,
               borderRadius: 16,
@@ -943,7 +947,7 @@ export default function FeedbackPage() {
               backgroundColor: "var(--surface)",
             }}
             transition={MORPH_TRANSITION}
-            className="w-full p-5 sm:p-8"
+            className="w-full min-w-0 p-3.5 min-[360px]:p-5 sm:p-8"
             style={{
               willChange: "transform, border-radius, background-color",
               maxWidth: 640,
