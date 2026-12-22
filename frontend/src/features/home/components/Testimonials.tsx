@@ -55,9 +55,6 @@ async function loadApprovedTestimonial(): Promise<ClientTestimonial | null> {
   return first ? toClientTestimonial(first) : null;
 }
 
-const CARD_SHADOW =
-  "0 4px 6px -1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.12)";
-
 /* Read-only overall-rating stars (public card shows only
    the Overall Experience rating — keep it simple). */
 function OverallStars({ value }: { value: number }) {
@@ -84,82 +81,72 @@ function OverallStars({ value }: { value: number }) {
 
 function TestimonialCard({ t }: { t: ClientTestimonial }) {
   return (
-    <div className="w-full text-center">
-      <span
-        aria-hidden="true"
-        className="block font-serif leading-none select-none"
-        style={{
-          fontSize: 64,
-          color: "var(--accent-green)",
-          opacity: 0.85,
-          marginBottom: -12,
-        }}
-      >
-        &ldquo;
-      </span>
-      <blockquote>
+    <div className="grid w-full grid-cols-1 items-center gap-8 text-left sm:grid-cols-[minmax(0,1fr)_205px] sm:gap-9">
+      <blockquote className="min-w-0">
+        <span
+          aria-hidden="true"
+          className="block h-11 font-serif leading-none select-none"
+          style={{
+            fontSize: 64,
+            color: "var(--accent-green)",
+            opacity: 0.85,
+          }}
+        >
+          &ldquo;
+        </span>
         <p
-          className="text-lg sm:text-xl italic leading-relaxed"
+          className="mt-3 text-lg font-medium italic leading-relaxed sm:text-xl"
           style={{ color: "var(--text-primary)" }}
         >
           {t.message}
         </p>
       </blockquote>
-      <div
-        aria-hidden="true"
-        className="mx-auto my-6"
-        style={{
-          width: 48,
-          height: 1,
-          backgroundColor: "var(--border)",
-        }}
-      />
-      <p
-        className="text-center font-semibold text-[15px]"
-        style={{ color: "var(--text-primary)" }}
+      <aside
+        aria-label="Client details"
+        className="flex flex-col items-start justify-center border-t pt-6 sm:min-h-[210px] sm:border-l sm:border-t-0 sm:pt-0 sm:pl-7"
+        style={{ borderColor: "var(--border)" }}
       >
-        {t.name}
-      </p>
-      {t.company.length > 0 && (
         <p
-          className="text-center text-sm mt-1"
-          style={{ color: "var(--text-secondary)" }}
+          className="font-semibold text-[15px]"
+          style={{ color: "var(--text-primary)" }}
         >
-          {t.company}
+          {t.name}
         </p>
-      )}
-      <div className="mt-5 flex justify-center">
-        <OverallStars value={t.overall} />
-      </div>
-      {t.recommend && (
-        <div className="mt-5 flex justify-center">
-          <span
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full"
-            style={{
-              color: "var(--accent-green)",
-              border: "1px solid var(--border)",
-              backgroundColor:
-                "color-mix(in srgb, var(--accent-green) 8%, transparent)",
-            }}
+        {t.company.length > 0 && (
+          <p
+            className="mt-1 text-sm"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {t.company}
+          </p>
+        )}
+        <div className="mt-6">
+          <OverallStars value={t.overall} />
+        </div>
+        {t.recommend && (
+          <div
+            className="mt-5 inline-flex items-center gap-2 text-xs font-semibold leading-relaxed"
+            style={{ color: "var(--accent-green)" }}
           >
             <svg
               aria-hidden="true"
-              className="w-3.5 h-3.5"
+              className="h-[18px] w-[18px] shrink-0"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
-              strokeWidth={3}
+              strokeWidth={2}
             >
+              <circle cx="12" cy="12" r="10" />
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                d="M5 13l4 4L19 7"
+                d="m8 12 2.5 2.5L16.5 8.5"
               />
             </svg>
-            Recommends working with Peter
-          </span>
-        </div>
-      )}
+            <span>Recommends working with Peter</span>
+          </div>
+        )}
+      </aside>
     </div>
   );
 }
@@ -244,37 +231,18 @@ export default function Testimonials() {
         Client testimonials
       </h2>
 
-      {/* Faint spotlight glow (decorative). */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[100px]"
-        style={{
-          width: 480,
-          height: 480,
-          backgroundColor: "var(--accent-green)",
-          opacity: 0.06,
-        }}
-      />
-
       <div className="relative z-10 flex justify-center px-6">
         <div
           aria-live="polite"
           aria-busy={loadState === "loading"}
-          className="flex min-h-[220px] w-full flex-col items-center justify-center px-6 py-10 text-center sm:px-12"
+          className="flex min-h-[420px] w-full flex-col items-center justify-center px-7 py-9 text-center sm:px-14"
           style={{
-            maxWidth: 760,
+            maxWidth: 810,
             borderRadius: 16,
             backgroundColor: "var(--surface)",
             border: "1px solid var(--border)",
-            boxShadow: CARD_SHADOW,
           }}
         >
-          <p
-            className="text-xs font-mono tracking-[0.3em] uppercase mb-3"
-            style={{ color: "var(--accent-green)" }}
-          >
-            Client testimonials
-          </p>
           {loadState === "loading" && (
             <p role="status" className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
               Loading testimonials…
