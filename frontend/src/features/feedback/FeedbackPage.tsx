@@ -859,7 +859,7 @@ export default function FeedbackPage() {
     >
       {/* Mobile: card takes most of the viewport width with
           comfortable side padding (px-6 = 24px each side). */}
-      <div className="relative z-10 w-full flex flex-col items-center px-4 py-8 sm:px-6 sm:py-12">
+      <div className="relative z-10 w-full flex flex-col items-center px-6 py-8 sm:px-6 sm:py-12">
         {/* Back navigation sits above the card so it never
             interferes with the dot-morph layoutId animation.
             The row reserves its height from first paint
