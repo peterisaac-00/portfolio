@@ -10,28 +10,23 @@ import { ApiError, submitTestimonial } from "../../services/testimonials";
    No site navbar/footer — just the entrance animation
    and the form card, centered on the page.
 
-   Entrance: a small green dot fades/scales in, pulses
-   once, then morphs (shared layoutId — the dot IS the
-   card) into the full form card. Inner content fades in
-   after the box is ~80% grown so text never squishes.
-   prefers-reduced-motion skips the morph entirely.
+   Entrance: a fixed green dot fades/scales in and pulses
+   once, independent of the form's layout. The card reserves
+   its final footprint from the first render; once the dot
+   has pulsed it fades out while the card fades in. Inner
+   content reveals with transform/opacity. Nothing is
+   measured or repositioned after render.
+   prefers-reduced-motion skips the dot entirely.
    ──────────────────────────────────────────── */
 
 const MESSAGE_MAX = 1000;
 const MESSAGE_WARN_AT = 900;
-/* Dot presence before morph (spec: ~600–800ms).
-   Must outlast the 700ms dot entrance animation: switching while
-   its scale/opacity is still animating makes Framer Motion measure
-   the card mid-pulse and leave the whole card scaled/offset. */
+/* Minimum dot presence before the card fades in (spec: ~600–800ms).
+   Runs alongside font loading; the card only appears once the form's
+   actual fonts are ready so text cannot reflow mid-reveal. */
 const EXPAND_DELAY_MS = 750;
-/* Inner content waits until the box is ~80% grown. */
+/* Inner content waits until the card surface has settled. */
 const CONTENT_DELAY_S = 0.4;
-/* Smooth, confident spring — high damping, low bounce. */
-const MORPH_TRANSITION = {
-  type: "spring" as const,
-  stiffness: 260,
-  damping: 32,
-};
 
 interface RatingQuestion {
   key: "overall" | "professionalism" | "quality" | "communication";
@@ -64,9 +59,11 @@ const RATING_QUESTIONS: RatingQuestion[] = [
    ──────────────────────────────────────────── */
 function Reveal({
   delay,
+  active,
   children,
 }: {
   delay: number;
+  active: boolean;
   children: React.ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
@@ -74,8 +71,12 @@ function Reveal({
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.35, ease: "easeOut" }}
+      animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+      transition={
+        active
+          ? { delay, duration: 0.35, ease: "easeOut" }
+          : { duration: 0 }
+      }
     >
       {children}
     </motion.div>
@@ -265,9 +266,10 @@ type Recommend = "yes" | "unsure" | null;
 
 export default function FeedbackPage() {
   const reduceMotion = useReducedMotion();
-  /* Entrance phase: false = green dot, true = full card.
-     Reduced motion starts expanded (plain fade instead). */
-  const [expanded, setExpanded] = useState(() => reduceMotion === true);
+  /* Entrance phase: false = hidden/dot, true = full card.
+     Reduced motion has no dot; it reveals the card as soon as
+     the form's fonts are ready so nothing reflows after the fade. */
+  const [expanded, setExpanded] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const [name, setName] = useState("");
@@ -325,33 +327,38 @@ export default function FeedbackPage() {
     };
   }, []);
 
-  /* Dot presence (~750ms incl. pulse) then morph to card.
-     The timer only starts once fonts are ready AND the browser
-     has committed an idle frame, so the morph never starts
-     mid-font-swap or mid-paint on a fresh page load. */
+  /* Dot presence (~750ms incl. pulse) before the card fades in.
+     The card's real markup is in layout from the first render, so
+     document.fonts.ready waits for the fonts the form actually uses.
+     Reveal once fonts are ready and either the minimum dot presence
+     has elapsed or reduced motion is active, then wait for an idle
+     frame so the reveal never starts mid-paint. */
   useEffect(() => {
-    if (reduceMotion || expanded) return;
+    if (expanded) return;
     let cancelled = false;
-    let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
-    const start = () => {
+    let rafId = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fontsReady = document.fonts?.ready
+      ? document.fonts.ready.catch(() => undefined)
+      : Promise.resolve();
+    const reveal = () => {
       if (cancelled) return;
-      requestAnimationFrame(() => {
-        if (cancelled) return;
-        const t = setTimeout(
-          () => !cancelled && setExpanded(true),
-          EXPAND_DELAY_MS
-        );
-        cleanupTimer = t;
+      rafId = requestAnimationFrame(() => {
+        if (!cancelled) setExpanded(true);
       });
     };
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(start);
+    if (reduceMotion) {
+      void fontsReady.then(reveal);
     } else {
-      start();
+      const minPresence = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, EXPAND_DELAY_MS);
+      });
+      void Promise.all([fontsReady, minPresence]).then(reveal);
     }
     return () => {
       cancelled = true;
-      if (cleanupTimer) clearTimeout(cleanupTimer);
+      if (timer) clearTimeout(timer);
+      if (rafId) cancelAnimationFrame(rafId);
     };
   }, [reduceMotion, expanded]);
 
@@ -472,7 +479,7 @@ export default function FeedbackPage() {
   /* ── Card body (form or success) ── */
   const cardBody = submitted ? (
     <div className="text-center py-6">
-      <Reveal delay={reduceMotion ? 0 : 0.1}>
+      <Reveal active={expanded} delay={reduceMotion ? 0 : 0.1}>
         <motion.div
           className="mx-auto mb-6 flex items-center justify-center rounded-full"
           style={{
@@ -510,7 +517,7 @@ export default function FeedbackPage() {
           </svg>
         </motion.div>
       </Reveal>
-      <Reveal delay={reduceMotion ? 0 : 0.2}>
+      <Reveal active={expanded} delay={reduceMotion ? 0 : 0.2}>
         <h1
           ref={successTitleRef}
           tabIndex={-1}
@@ -520,7 +527,7 @@ export default function FeedbackPage() {
           Thanks for your feedback!
         </h1>
       </Reveal>
-      <Reveal delay={reduceMotion ? 0 : 0.3}>
+      <Reveal active={expanded} delay={reduceMotion ? 0 : 0.3}>
         <p
           className="mt-3 text-[15px] leading-relaxed"
           style={{ color: "var(--text-secondary)" }}
@@ -541,7 +548,7 @@ export default function FeedbackPage() {
         aria-hidden="true"
         className="absolute -left-[10000px] h-px w-px overflow-hidden"
       />
-      <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S}>
+      <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S}>
         <div className="mb-6">
           <h1
             ref={cardTitleRef}
@@ -562,7 +569,7 @@ export default function FeedbackPage() {
 
       <div className="space-y-6">
         {/* 1–2. Name + company */}
-        <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.1}>
+        <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.1}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -623,7 +630,7 @@ export default function FeedbackPage() {
         </Reveal>
 
         {/* 3. Ratings */}
-        <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.2}>
+        <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.2}>
           <div>
             <h2
               className="text-sm font-semibold mb-3"
@@ -660,7 +667,7 @@ export default function FeedbackPage() {
         </Reveal>
 
         {/* 4. Recommend toggle */}
-        <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.3}>
+        <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.3}>
           <div>
             <h2
               className="text-sm font-semibold mb-4"
@@ -727,7 +734,7 @@ export default function FeedbackPage() {
         </Reveal>
 
         {/* 5. Written feedback */}
-        <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.4}>
+        <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.4}>
           <div>
             <div className="flex items-baseline justify-between gap-3 mb-2">
               <label
@@ -783,7 +790,7 @@ export default function FeedbackPage() {
         </Reveal>
 
         {/* 6. Permission */}
-        <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.5}>
+        <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.5}>
           <div>
             <label htmlFor="fb-permission" className="min-h-11 flex items-start gap-3 cursor-pointer">
               <input
@@ -817,7 +824,7 @@ export default function FeedbackPage() {
         </Reveal>
 
         {/* 7–8. Submit + helper */}
-        <Reveal delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.6}>
+        <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.6}>
           <div className="pt-2">
             <button
               type="submit"
@@ -864,13 +871,10 @@ export default function FeedbackPage() {
           room for full-size touch targets; 390px+ keeps the original
           24px gutter. */}
       <div className="relative z-10 w-full min-w-0 flex flex-col items-center px-3 min-[320px]:px-4 min-[360px]:px-5 min-[390px]:px-6 py-6 min-[360px]:py-8 sm:px-6 sm:py-12">
-        {/* Back navigation sits above the card so it never
-            interferes with the dot-morph layoutId animation.
-            The row reserves its height from first paint
-            (min-h) so the dot/card never shifts; the link
-            itself only mounts after `expanded` and fades in.
-            Conditional rendering keeps it unfocusable and
-            unclickable until visible. Reduced motion: static. */}
+        {/* Back navigation sits above the card. The row reserves
+            its height from first paint (min-h); the link itself
+            only mounts after `expanded` and fades in, keeping it
+            unfocusable and unclickable until visible. */}
         {!submitted && (
           <div
             className="w-full flex justify-start mb-4 min-h-[44px]"
@@ -891,90 +895,80 @@ export default function FeedbackPage() {
             ) : null}
           </div>
         )}
-        {!expanded ? (
-          /* Phase 1 — the dot. Fades/scales in, pulses once
-             (~300ms), then morphs via the shared layoutId. */
+        {/* Stable card footprint: the real card and form live in
+            normal flow from the first render, so the page height and
+            the outlined card border never change when the entrance
+            runs. Only opacity animates here; the form stays hidden
+            (visibility + inert) until the dot phase finishes. */}
+        <motion.div
+          role="region"
+          aria-label={submitted ? "Feedback submitted" : "Feedback form"}
+          aria-hidden={!expanded}
+          inert={!expanded}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: expanded ? 1 : 0 }}
+          transition={
+            reduceMotion
+              ? { duration: 0.25 }
+              : { duration: 0.4, ease: "easeOut" }
+          }
+          className="w-full min-w-0 p-3.5 min-[360px]:p-5 sm:p-8"
+          style={{
+            maxWidth: 640,
+            borderRadius: 16,
+            backgroundColor: "var(--surface)",
+            border: "1px solid var(--border)",
+            boxShadow:
+              "0 4px 6px -1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.12)",
+            visibility: expanded ? "visible" : "hidden",
+          }}
+        >
+          {/* Form ↔ thank-you swap: keyed + AnimatePresence
+              mode="wait" so the form exits before the success
+              enters. Without this the ternary unmounted the form
+              instantly and the success mount animation was cut
+              off (thank-you never appeared animated). */}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={submitted ? "feedback-success" : "feedback-form"}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              {cardBody}
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
+      </div>
+      {/* Decorative dot overlay: fixed to the viewport and outside the
+          form's flow, so its pulse can never move the card or page.
+          It fades out as the card fades in. Skipped for reduced motion. */}
+      {!reduceMotion && (
+        <motion.div
+          className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center"
+          initial={false}
+          animate={{ opacity: expanded ? 0 : 1 }}
+          transition={{ duration: expanded ? 0.2 : 0, ease: "easeOut" }}
+          aria-hidden={expanded}
+        >
           <motion.div
-            layoutId="feedback-morph-card"
-            role="status"
-            aria-label="Loading feedback form"
+            role={expanded ? undefined : "status"}
+            aria-label={expanded ? undefined : "Loading feedback form"}
             initial={{ opacity: 0, scale: 0 }}
             animate={{ opacity: 1, scale: [0, 1, 1.25, 1] }}
             transition={{ duration: 0.7, times: [0, 0.4, 0.7, 1], ease: "easeOut" }}
             style={{
-              willChange: "transform, border-radius, background-color",
               width: 12,
               height: 12,
               borderRadius: "50%",
               backgroundColor: "var(--accent-green)",
-              boxShadow: "0 0 24px color-mix(in srgb, var(--accent-green) 55%, transparent)",
+              boxShadow:
+                "0 0 24px color-mix(in srgb, var(--accent-green) 55%, transparent)",
             }}
           />
-        ) : reduceMotion ? (
-          /* Reduced motion — skip the morph, fade the card in. */
-          <motion.div
-            role="region"
-            aria-label={submitted ? "Feedback submitted" : "Feedback form"}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.25 }}
-            className="w-full min-w-0 p-3.5 min-[360px]:p-5 sm:p-8"
-            style={{
-              maxWidth: 640,
-              borderRadius: 16,
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--border)",
-              boxShadow:
-                "0 4px 6px -1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.12)",
-            }}
-          >
-            {cardBody}
-          </motion.div>
-        ) : (
-          /* Phase 2 — the same element, morphed: 12px circle →
-             full card. Geometry via layoutId, surface + radius
-             via explicit animation on the same spring. */
-          <motion.div
-            layoutId="feedback-morph-card"
-            role="region"
-            aria-label={submitted ? "Feedback submitted" : "Feedback form"}
-            initial={{
-              borderRadius: "50%",
-              backgroundColor: "var(--accent-green)",
-            }}
-            animate={{
-              borderRadius: 16,
-              backgroundColor: "var(--surface)",
-            }}
-            transition={MORPH_TRANSITION}
-            className="w-full min-w-0 p-3.5 min-[360px]:p-5 sm:p-8"
-            style={{
-              willChange: "transform, border-radius, background-color",
-              maxWidth: 640,
-              border: "1px solid var(--border)",
-              boxShadow:
-                "0 4px 6px -1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.12)",
-            }}
-          >
-            {/* Form ↔ thank-you swap: keyed + AnimatePresence
-                mode="wait" so the form exits before the success
-                enters. Without this the ternary unmounted the form
-                instantly and the success mount animation was cut
-                off (thank-you never appeared animated). */}
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={submitted ? "feedback-success" : "feedback-form"}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.3, ease: "easeOut" }}
-              >
-                {cardBody}
-              </motion.div>
-            </AnimatePresence>
-          </motion.div>
-        )}
-      </div>
+        </motion.div>
+      )}
     </main>
   );
 }
