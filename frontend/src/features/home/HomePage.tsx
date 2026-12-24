@@ -552,19 +552,19 @@ function About() {
 const skillGroups = [
   {
     title: "Programming Languages",
-    items: ["Python"],
+    items: ["Python", "JavaScript", "TypeScript"],
   },
   {
     title: "Frameworks & Libraries",
-    items: ["React", "Flask (Python)", "Django (Python)"],
+    items: ["React", "Node.js", "Flask (Python)", "Django (Python)"],
   },
   {
     title: "Databases",
-    items: ["MySQL", "SQLite"],
+    items: ["SQL", "MySQL", "PostgreSQL", "SQLite"],
   },
   {
     title: "Infrastructure",
-    items: ["Docker"],
+    items: ["Docker", "Vercel", "Railway"],
   },
   {
     title: "Development Tools",
@@ -574,12 +574,19 @@ const skillGroups = [
 
 const skillDetails: Record<string, { usedIn: string[]; experience: string }> = {
   Python: { usedIn: ["Fodci AI", "Backend API"], experience: "1+ years" },
+  JavaScript: { usedIn: ["Webhook Delivery System", "Portfolio Website"], experience: "1+ years" },
+  TypeScript: { usedIn: ["Webhook Delivery System"], experience: "1+ years" },
+  SQL: { usedIn: ["Webhook Delivery System", "Backend API"], experience: "1+ years" },
   "Flask (Python)": { usedIn: ["Backend API"], experience: "1+ years" },
   "Django (Python)": { usedIn: ["Backend API"], experience: "1+ years" },
   React: { usedIn: ["Portfolio Website"], experience: "1+ years" },
+  "Node.js": { usedIn: ["Portfolio Website", "Backend API"], experience: "1+ years" },
   MySQL: { usedIn: ["Backend API"], experience: "1+ years" },
+  PostgreSQL: { usedIn: ["Backend API", "Portfolio Website"], experience: "1+ years" },
   SQLite: { usedIn: ["FlowEngine"], experience: "1+ years" },
   Docker: { usedIn: ["Fodci AI", "Global4IT"], experience: "1+ years" },
+  Vercel: { usedIn: ["Portfolio Website"], experience: "1+ years" },
+  Railway: { usedIn: ["Backend API"], experience: "1+ years" },
   Git: { usedIn: ["All Projects"], experience: "1+ years" },
   GitHub: { usedIn: ["All Projects"], experience: "1+ years" },
   Postman: { usedIn: ["API Testing"], experience: "1+ years" },
