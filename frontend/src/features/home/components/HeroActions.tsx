@@ -1,37 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import type {
+  PDFDocumentProxy,
+  PDFDocumentLoadingTask,
+  PDFPageProxy,
+  RenderTask,
+} from "pdfjs-dist";
+import pdfRendererWorkerUrl from "pdfjs-dist/build/pdf.renderer.min.mjs?url";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import "./HeroActions.css";
 
 const RESUME_URL = "/Peter_Isaac_CV.pdf";
 const RESUME_FILENAME = "Peter_Isaac_CV.pdf";
-const TERMINAL_MESSAGES = [
-  "Initializing resume...",
-  `Loading ${RESUME_FILENAME}`,
-  "File ready.",
-];
+const DARK_PAPER_RGB = [241, 242, 240] as const;
 
-type ModalStage = "closed" | "loading" | "viewer";
 type PdfStatus = "checking" | "ready" | "error";
 
 export default function HeroActions() {
-  const reduceMotion = useReducedMotion();
-  const [modalStage, setModalStage] = useState<ModalStage>("closed");
-  const [completedMessages, setCompletedMessages] = useState<string[]>([]);
-  const [activeMessage, setActiveMessage] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
   const [pdfStatus, setPdfStatus] = useState<PdfStatus>("checking");
+  const [pdfDocument, setPdfDocument] = useState<PDFDocumentProxy | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const isOpen = modalStage !== "closed";
 
-  const closeResume = useCallback(() => setModalStage("closed"), []);
+  const closeResume = useCallback(() => setIsOpen(false), []);
 
   const openResume = useCallback(() => {
-    setCompletedMessages([]);
-    setActiveMessage("");
     setPdfStatus("checking");
-    setModalStage("loading");
+    setPdfDocument(null);
+    setIsOpen(true);
   }, []);
 
   useEffect(() => {
@@ -89,73 +87,35 @@ export default function HeroActions() {
   }, [closeResume, isOpen]);
 
   useEffect(() => {
-    if (modalStage !== "loading") return;
+    if (!isOpen) return;
 
     let cancelled = false;
-    let timeoutId: number | undefined;
-    const wait = (milliseconds: number) =>
-      new Promise<void>((resolve) => {
-        timeoutId = window.setTimeout(resolve, milliseconds);
-      });
+    let loadingTask: PDFDocumentLoadingTask | undefined;
 
-    const playLoadingSequence = async () => {
-      if (reduceMotion) {
-        setCompletedMessages(TERMINAL_MESSAGES);
-        await wait(300);
-      } else {
-        for (const message of TERMINAL_MESSAGES) {
-          let length = 0;
-          while (length < message.length) {
-            await wait(8);
-            if (cancelled) return;
-            length += 1;
-            setActiveMessage(message.slice(0, length));
-          }
-
-          setCompletedMessages((current) => [...current, message]);
-          setActiveMessage("");
-          if (message !== TERMINAL_MESSAGES[TERMINAL_MESSAGES.length - 1]) {
-            await wait(140);
-            if (cancelled) return;
-          }
-        }
-        await wait(248);
+    const loadPdf = async () => {
+      const pdfjs = await import("pdfjs-dist");
+      if (cancelled) return;
+      pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+      pdfjs.GlobalWorkerOptions.rendererSrc = pdfRendererWorkerUrl;
+      loadingTask = pdfjs.getDocument({ url: RESUME_URL });
+      const document = await loadingTask.promise;
+      if (!cancelled) {
+        setPdfDocument(document);
+        setPdfStatus("ready");
       }
-
-      if (!cancelled) setModalStage("viewer");
     };
 
-    void playLoadingSequence();
+    void loadPdf().catch(() => {
+      if (!cancelled) setPdfStatus("error");
+    });
+
     return () => {
       cancelled = true;
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (loadingTask) void loadingTask.destroy();
     };
-  }, [modalStage, reduceMotion]);
+  }, [isOpen]);
 
-  useEffect(() => {
-    if (modalStage !== "viewer") return;
-
-    const controller = new AbortController();
-
-    fetch(RESUME_URL, { method: "HEAD", signal: controller.signal })
-      .then((response) => {
-        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-        if (
-          !response.ok ||
-          (!contentType.includes("application/pdf") &&
-            !contentType.includes("application/octet-stream"))
-        ) {
-          throw new Error("Resume PDF is unavailable.");
-        }
-        setPdfStatus("ready");
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setPdfStatus("error");
-      });
-
-    return () => controller.abort();
-  }, [modalStage]);
+  const reportPdfError = useCallback(() => setPdfStatus("error"), []);
 
   return (
     <>
@@ -185,113 +145,188 @@ export default function HeroActions() {
       </div>
 
       {createPortal(
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              className="resume-backdrop"
-              key="resume-modal"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) closeResume();
-              }}
+        isOpen ? (
+          <div
+            className="resume-backdrop"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeResume();
+            }}
+          >
+            <section
+              className="resume-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Resume viewer"
+              tabIndex={-1}
+              ref={dialogRef}
             >
-              <motion.section
-                className="resume-dialog"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Resume viewer"
-                tabIndex={-1}
-                ref={dialogRef}
-                initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.99 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduceMotion ? undefined : { opacity: 0, y: 8, scale: 0.99 }}
-                transition={{ duration: reduceMotion ? 0 : 0.22 }}
-              >
-                <header className="resume-toolbar">
-                  <div className="resume-toolbar__controls">
-                    {pdfStatus === "ready" ? (
-                      <a
-                        className="resume-download"
-                        href={RESUME_URL}
-                        download={RESUME_FILENAME}
-                      >
-                        <DownloadIcon />
-                        Download
-                      </a>
-                    ) : (
-                      <button className="resume-download" type="button" disabled>
-                        <DownloadIcon />
-                        Download
-                      </button>
-                    )}
-                    <button
-                      className="resume-close"
-                      type="button"
-                      aria-label="Close resume viewer"
-                      onClick={closeResume}
-                      ref={closeButtonRef}
-                    >
-                      <CloseIcon />
-                    </button>
-                  </div>
-                </header>
+              <header className="resume-toolbar">
+                <div className="resume-toolbar__controls">
+                  <a
+                    className="resume-download"
+                    href={RESUME_URL}
+                    download={RESUME_FILENAME}
+                  >
+                    <DownloadIcon />
+                    Download
+                  </a>
+                  <button
+                    className="resume-close"
+                    type="button"
+                    aria-label="Close resume viewer"
+                    onClick={closeResume}
+                    ref={closeButtonRef}
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+              </header>
 
-                {modalStage === "loading" ? (
-                  <div className="resume-terminal">
-                    <div className="resume-terminal__messages" aria-live="polite">
-                      {completedMessages.map((message, index) => (
-                        <p key={`${index}-${message}`}>
-                          <span className="resume-terminal__prompt">&gt;</span> {message}
-                        </p>
-                      ))}
-                      {activeMessage && (
-                        <p>
-                          <span className="resume-terminal__prompt">&gt;</span> {activeMessage}
-                          <span className="resume-terminal__cursor" aria-hidden="true" />
-                        </p>
-                      )}
-                      {!activeMessage && completedMessages.length === 0 && (
-                        <p>
-                          <span className="resume-terminal__prompt">&gt;</span>
-                          <span className="resume-terminal__cursor" aria-hidden="true" />
-                        </p>
-                      )}
-                    </div>
-                  </div>
+              <div className="resume-viewer">
+                {pdfStatus === "ready" && pdfDocument ? (
+                  <ResumePdfDocument
+                    document={pdfDocument}
+                    onError={reportPdfError}
+                  />
                 ) : (
-                  <div className="resume-viewer">
-                    {pdfStatus === "ready" ? (
-                      <iframe
-                        className="resume-viewer__frame"
-                        title={RESUME_FILENAME}
-                        src={`${RESUME_URL}#toolbar=0&navpanes=0`}
-                      />
-                    ) : (
-                      <div className="resume-viewer__message" role="status">
-                        <p className="resume-viewer__message-title">
-                          {pdfStatus === "checking"
-                            ? "Preparing the document..."
-                            : "Updated CV coming soon"}
-                        </p>
-                        <p>
-                          {pdfStatus === "checking"
-                            ? "Checking that the PDF is available."
-                            : "Currently refreshing my resume with new projects feel free to reach out on LinkedIn or email in the meantime"}
-                        </p>
-                      </div>
-                    )}
+                  <div className="resume-viewer__message" role="status">
+                    <p className="resume-viewer__message-title">
+                      {pdfStatus === "checking"
+                        ? "Preparing the document..."
+                        : "Unable to display the CV"}
+                    </p>
+                    <p>
+                      {pdfStatus === "checking"
+                        ? "Loading the PDF."
+                        : "Use the Download button to view the PDF."}
+                    </p>
                   </div>
                 )}
-              </motion.section>
-            </motion.div>
-          )}
-        </AnimatePresence>,
+              </div>
+            </section>
+          </div>
+        ) : null,
         document.body
       )}
     </>
+  );
+}
+
+function ResumePdfDocument({
+  document,
+  onError,
+}: {
+  document: PDFDocumentProxy;
+  onError: () => void;
+}) {
+  const pagesRef = useRef<HTMLDivElement>(null);
+  const [pageWidth, setPageWidth] = useState(0);
+
+  useEffect(() => {
+    const element = pagesRef.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(() => setPageWidth(element.clientWidth));
+    observer.observe(element);
+    setPageWidth(element.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="resume-viewer__pages" ref={pagesRef}>
+      {pageWidth > 0 &&
+        Array.from({ length: document.numPages }, (_, index) => (
+          <ResumePdfPage
+            key={index + 1}
+            document={document}
+            pageNumber={index + 1}
+            pageWidth={pageWidth}
+            onError={onError}
+          />
+        ))}
+    </div>
+  );
+}
+
+function ResumePdfPage({
+  document,
+  pageNumber,
+  pageWidth,
+  onError,
+}: {
+  document: PDFDocumentProxy;
+  pageNumber: number;
+  pageWidth: number;
+  onError: () => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let renderTask: RenderTask | undefined;
+
+    const renderPage = async () => {
+      const page: PDFPageProxy = await document.getPage(pageNumber);
+      const canvas = canvasRef.current;
+      if (cancelled || !canvas) return;
+
+      const baseViewport = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({
+        scale: pageWidth / baseViewport.width,
+      });
+      const pixelRatio = window.devicePixelRatio || 1;
+
+      canvas.width = Math.ceil(viewport.width * pixelRatio);
+      canvas.height = Math.ceil(viewport.height * pixelRatio);
+      canvas.style.width = `${viewport.width}px`;
+      canvas.style.height = `${viewport.height}px`;
+
+      renderTask = page.render({
+        canvas,
+        viewport,
+        transform: [pixelRatio, 0, 0, pixelRatio, 0, 0],
+        background: getComputedStyle(canvas).backgroundColor,
+      });
+      await renderTask.promise;
+
+      if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Unable to access the rendered CV.");
+
+        const image = context.getImageData(0, 0, canvas.width, canvas.height);
+        const pixels = image.data;
+        for (let index = 0; index < pixels.length; index += 4) {
+          if (
+            pixels[index] === 255 &&
+            pixels[index + 1] === 255 &&
+            pixels[index + 2] === 255
+          ) {
+            pixels[index] = DARK_PAPER_RGB[0];
+            pixels[index + 1] = DARK_PAPER_RGB[1];
+            pixels[index + 2] = DARK_PAPER_RGB[2];
+          }
+        }
+        context.putImageData(image, 0, 0);
+      }
+    };
+
+    void renderPage().catch(() => {
+      if (!cancelled) onError();
+    });
+
+    return () => {
+      cancelled = true;
+      renderTask?.cancel();
+    };
+  }, [document, onError, pageNumber, pageWidth]);
+
+  return (
+    <canvas
+      className="resume-viewer__page"
+      ref={canvasRef}
+      role="img"
+      aria-label={`Resume page ${pageNumber} of ${document.numPages}. Download the PDF for selectable text.`}
+    />
   );
 }
 
