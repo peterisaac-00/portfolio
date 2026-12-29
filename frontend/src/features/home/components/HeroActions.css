@@ -210,6 +210,14 @@
   max-width: 100%;
 }
 
+@media (min-width: 481px) {
+  .resume-dialog {
+    width: min(580px, calc(100vw - 32px));
+    max-width: 580px;
+    height: min(868px, calc(100svh - 32px));
+  }
+}
+
 @media (max-width: 480px) {
   .resume-backdrop {
     padding:
