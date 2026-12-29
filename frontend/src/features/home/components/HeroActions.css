@@ -143,20 +143,53 @@
   display: flex;
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #ffffff;
 }
 
-.resume-viewer__frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  border: 0;
-  background: #ffffff;
-}
-
+.resume-viewer__loading,
 .resume-viewer__fallback {
-  display: none;
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.resume-viewer__fallback p {
+  max-width: 28rem;
+  margin: 0;
+}
+
+.resume-pdf-viewer {
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  box-sizing: border-box;
+  background: #ffffff;
+}
+
+.resume-pdf-viewer__content,
+.resume-pdf-viewer__pages {
+  width: 100%;
+  min-width: 0;
+}
+
+.resume-pdf-viewer__pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.resume-pdf-viewer__pages .react-pdf__Page {
+  max-width: 100%;
+}
+
+.resume-pdf-viewer__pages .react-pdf__Page canvas {
+  max-width: 100%;
 }
 
 @media (max-width: 480px) {
@@ -194,34 +227,6 @@
   .resume-toolbar__controls {
     width: 100%;
     justify-content: flex-end;
-  }
-}
-
-@media (max-width: 767px) {
-  .resume-viewer__frame {
-    display: none;
-  }
-
-  .resume-viewer__fallback {
-    display: grid;
-    flex: 1;
-    place-content: center;
-    justify-items: center;
-    gap: 16px;
-    padding: 24px;
-    text-align: center;
-  }
-
-  .resume-viewer__fallback p {
-    max-width: 28rem;
-    margin: 0;
-  }
-
-  .resume-viewer__fallback-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
   }
 }
 
@@ -270,7 +275,7 @@
   }
 
   .resume-viewer,
-  .resume-viewer__frame {
+  .resume-pdf-viewer {
     background: #f1f2f0;
   }
 }

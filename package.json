@@ -15,7 +15,8 @@
     "@vercel/speed-insights": "^2.1.1",
     "pg": "^8.23.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "react-pdf": "^11.1.0"
   },
   "devDependencies": {
     "@babel/core": "^7.28.4",

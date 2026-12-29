@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Component,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ErrorInfo, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./HeroActions.css";
 
 const RESUME_URL = "/Peter_Isaac_CV.pdf";
 const RESUME_FILENAME = "Peter_Isaac_CV.pdf";
+const ResumePdfViewer = lazy(() => import("./ResumePdfViewer"));
 
 export default function HeroActions() {
   const [isOpen, setIsOpen] = useState(false);
@@ -120,6 +130,14 @@ export default function HeroActions() {
                   <a
                     className="resume-download"
                     href={RESUME_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open full CV
+                  </a>
+                  <a
+                    className="resume-download"
+                    href={RESUME_URL}
                     download={RESUME_FILENAME}
                   >
                     <DownloadIcon />
@@ -138,38 +156,17 @@ export default function HeroActions() {
               </header>
 
               <div className="resume-viewer">
-                {/* Native browser PDF viewer: zero JavaScript bundle, selectable
-                    text, zoom/search, and a graceful fallback for browsers that
-                    cannot embed PDFs. */}
-                <iframe
-                  className="resume-viewer__frame"
-                  src={`${RESUME_URL}#view=FitH`}
-                  title="Peter Isaac — Resume (PDF)"
-                >
-                  <p>
-                    Your browser cannot display PDFs inline.{" "}
-                    <a href={RESUME_URL} target="_blank" rel="noopener noreferrer">
-                      Open the resume in a new tab
-                    </a>
-                    .
-                  </p>
-                </iframe>
-                <div className="resume-viewer__fallback">
-                  <p>
-                    PDF preview isn't available in this browser. Download the
-                    CV instead.
-                  </p>
-                  <div className="resume-viewer__fallback-actions">
-                    <a
-                      className="resume-download"
-                      href={RESUME_URL}
-                      download={RESUME_FILENAME}
-                    >
-                      <DownloadIcon />
-                      Download
-                    </a>
-                  </div>
-                </div>
+                <ResumePdfErrorBoundary fallback={<ResumePdfFallback />}>
+                  <Suspense
+                    fallback={
+                      <div className="resume-viewer__loading" role="status">
+                        Loading CV preview…
+                      </div>
+                    }
+                  >
+                    <ResumePdfViewer file={RESUME_URL} />
+                  </Suspense>
+                </ResumePdfErrorBoundary>
               </div>
             </section>
           </div>,
@@ -178,6 +175,44 @@ export default function HeroActions() {
         : null}
     </>
   );
+}
+
+function ResumePdfFallback() {
+  return (
+    <div className="resume-viewer__fallback" role="alert">
+      <p>
+        PDF preview isn't available in this browser. Download the CV instead.
+      </p>
+    </div>
+  );
+}
+
+type ResumePdfErrorBoundaryProps = {
+  children: ReactNode;
+  fallback: ReactNode;
+};
+
+type ResumePdfErrorBoundaryState = {
+  hasError: boolean;
+};
+
+class ResumePdfErrorBoundary extends Component<
+  ResumePdfErrorBoundaryProps,
+  ResumePdfErrorBoundaryState
+> {
+  state: ResumePdfErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ResumePdfErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    console.error("Failed to render CV preview.", error, errorInfo.componentStack);
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
 }
 
 function DownloadIcon() {
