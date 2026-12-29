@@ -115,13 +115,13 @@ export default function ResumePdfViewer({ file }: { file: string }) {
                     );
                   })
                 : null}
-              {renderedPageCount === 0 && (
-                <div className="resume-viewer__loading" role="status">
-                  Loading CV preview…
-                </div>
-              )}
             </div>
           </Document>
+        )}
+        {!hasError && renderedPageCount === 0 && (
+          <div className="resume-pdf-viewer__loading" role="status">
+            Loading CV preview…
+          </div>
         )}
       </div>
     </div>
