@@ -120,15 +120,6 @@ export default function HeroActions() {
                   <a
                     className="resume-download"
                     href={RESUME_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalIcon />
-                    Open in new tab
-                  </a>
-                  <a
-                    className="resume-download"
-                    href={RESUME_URL}
                     download={RESUME_FILENAME}
                   >
                     <DownloadIcon />
@@ -165,19 +156,10 @@ export default function HeroActions() {
                 </iframe>
                 <div className="resume-viewer__fallback">
                   <p>
-                    PDF preview isn't available in this browser. Open or
-                    download the CV instead.
+                    PDF preview isn't available in this browser. Download the
+                    CV instead.
                   </p>
                   <div className="resume-viewer__fallback-actions">
-                    <a
-                      className="resume-download"
-                      href={RESUME_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalIcon />
-                      Open CV
-                    </a>
                     <a
                       className="resume-download"
                       href={RESUME_URL}
@@ -212,24 +194,6 @@ function DownloadIcon() {
       strokeLinejoin="round"
     >
       <path d="M8 2.5v7m0 0 2.5-2.5M8 9.5 5.5 7M3 11v2h10v-2" />
-    </svg>
-  );
-}
-
-function ExternalIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="15"
-      height="15"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
     </svg>
   );
 }
