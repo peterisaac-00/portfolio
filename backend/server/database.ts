@@ -258,12 +258,48 @@ export async function listTestimonials(): Promise<DbTestimonial[]> {
   return result.rows.map(mapRow);
 }
 
-export async function listApprovedTestimonials(): Promise<DbTestimonial[]> {
+export interface PublicDbTestimonial {
+  id: string;
+  name: string;
+  company?: string;
+  avatar: string;
+  overallRating: number;
+  recommend: boolean;
+  message: string;
+  status: TestimonialStatus;
+  createdAt: string;
+}
+
+function mapPublicRow(row: QueryResult["rows"][number]): PublicDbTestimonial {
+  const item: PublicDbTestimonial = {
+    id: String(row.id),
+    name: String(row.name),
+    avatar: String(row.avatar),
+    overallRating: Number(row.overall_rating),
+    recommend: row.recommend === true,
+    message: String(row.message),
+    status: row.status as TestimonialStatus,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+  if (row.company !== null && row.company !== undefined) {
+    const company = String(row.company);
+    if (company.length > 0) item.company = company;
+  }
+  return item;
+}
+
+export async function listApprovedTestimonials(): Promise<PublicDbTestimonial[]> {
   await ensureSchema();
+  // Explicit public column list: never expose the private category ratings
+  // or future internal columns on the unauthenticated endpoint.
   const result = await getPool().query(
-    "SELECT * FROM testimonials WHERE status = 'approved' ORDER BY approved_at ASC NULLS LAST, created_at ASC, id ASC"
+    `SELECT id, name, company, avatar, overall_rating, recommend, message,
+            status, created_at
+       FROM testimonials
+      WHERE status = 'approved'
+      ORDER BY approved_at ASC NULLS LAST, created_at ASC, id ASC`
   );
-  return result.rows.map(mapRow);
+  return result.rows.map(mapPublicRow);
 }
 
 export async function updateTestimonialStatus(

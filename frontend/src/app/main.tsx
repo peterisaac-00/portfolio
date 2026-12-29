@@ -1,11 +1,14 @@
 import { StrictMode, Suspense, lazy } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { injectSpeedInsights } from "@vercel/speed-insights";
 import "../styles/global.css";
 
-/* Route-based code splitting: each route loads only its own
-   chunk, so visiting /feedback never downloads/parses the
-   homepage/Admin bundles before the entrance animation. */
-const HomePage = lazy(() => import("../features/home/HomePage"));
+/* The homepage is the primary, prerendered route: importing it eagerly keeps
+   it in the entry bundle so there is no dynamic-import waterfall and the
+   prerendered HTML can hydrate immediately. /admin and /feedback stay lazy
+   because they are private, rarely visited routes. */
+import HomePage from "../features/home/HomePage";
+
 const AdminPage = lazy(() => import("../features/admin/AdminPage"));
 const FeedbackPage = lazy(() => import("../features/feedback/FeedbackPage"));
 
@@ -21,18 +24,33 @@ function getRoute(): "admin" | "feedback" | "home" {
   return "home";
 }
 
-createRoot(document.getElementById("root")!).render(
+const rootElement = document.getElementById("root")!;
+const route = getRoute();
+
+const page =
+  route === "admin" ? (
+    <AdminPage />
+  ) : route === "feedback" ? (
+    <FeedbackPage />
+  ) : (
+    <HomePage />
+  );
+
+const app = (
   <StrictMode>
-    {/* Invisible fallback so the entrance animation is the first
-        thing perceived, not a spinner. */}
-    <Suspense fallback={null}>
-      {getRoute() === "admin" ? (
-        <AdminPage />
-      ) : getRoute() === "feedback" ? (
-        <FeedbackPage />
-      ) : (
-        <HomePage />
-      )}
-    </Suspense>
+    {/* Invisible fallback so lazy private routes swap in without a spinner. */}
+    <Suspense fallback={null}>{page}</Suspense>
   </StrictMode>
 );
+
+if (route === "home" && rootElement.hasChildNodes()) {
+  hydrateRoot(rootElement, app);
+} else {
+  createRoot(rootElement).render(app);
+}
+
+/* Real-user Core Web Vitals (LCP, INP, CLS) via Vercel Speed Insights.
+   Production only; the injected script is same-origin (CSP 'self'). */
+if (import.meta.env.PROD) {
+  injectSpeedInsights();
+}

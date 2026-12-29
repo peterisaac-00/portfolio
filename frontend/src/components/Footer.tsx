@@ -1,4 +1,6 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { useRef, type CSSProperties } from "react";
+import { useInView } from "../hooks/useInView";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 
 /* ────────────────────────────────────────────
    Shared site footer (+ the `socials` data reused by Contact).
@@ -36,6 +38,9 @@ export const socials = [
    ──────────────────────────────────────────── */
 export default function Footer() {
   const reduceMotion = useReducedMotion();
+  const footerRef = useRef<HTMLElement>(null);
+  const inView = useInView(footerRef, { once: true, amount: 0.2 });
+  const visible = inView || reduceMotion;
   const footerLinks = [
     "home",
     "about",
@@ -46,12 +51,15 @@ export default function Footer() {
   ];
 
   return (
-    <motion.footer
-      className="ambient-section-surface text-gray-900 dark:text-white"
-      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeOut" }}
+    <footer
+      ref={footerRef}
+      className="reveal ambient-section-surface text-gray-900 dark:text-white"
+      data-visible={visible}
+      style={{
+        "--reveal-y": "16px",
+        "--reveal-duration": "0.4s",
+        "--reveal-ease": "ease-out",
+      } as CSSProperties}
     >
       <div className="max-w-5xl mx-auto px-6 py-12">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-8">
@@ -102,6 +110,6 @@ export default function Footer() {
           </p>
         </div>
       </div>
-    </motion.footer>
+    </footer>
   );
 }

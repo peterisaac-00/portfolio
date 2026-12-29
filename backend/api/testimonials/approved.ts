@@ -1,7 +1,8 @@
 /* GET /api/testimonials/approved → public, only approved entries.
-   Powers the main site's Testimonials section. Always read fresh
-   from Postgres so approving or unpublishing a testimonial is
-   reflected as soon as the next request arrives. */
+   Powers the main site's Testimonials section. Cached at the CDN edge
+   for a short window with stale-while-revalidate so visitors avoid a
+   cold serverless + Postgres round-trip while new approvals still
+   appear within about a minute. The browser revalidates every time. */
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { listApprovedTestimonials } from "../../server/database.js";
@@ -17,9 +18,15 @@ export default async function handler(
       return;
     }
     const items = await listApprovedTestimonials();
-    res.setHeader("Cache-Control", "no-store, max-age=0");
-    res.setHeader("CDN-Cache-Control", "no-store");
-    res.setHeader("Vercel-CDN-Cache-Control", "no-store");
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+    res.setHeader(
+      "CDN-Cache-Control",
+      "public, s-maxage=60, stale-while-revalidate=600"
+    );
+    res.setHeader(
+      "Vercel-CDN-Cache-Control",
+      "public, s-maxage=60, stale-while-revalidate=600"
+    );
     res.status(200).json(items);
   } catch (err) {
      

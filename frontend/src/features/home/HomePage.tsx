@@ -1,16 +1,25 @@
-import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import {
-  MotionConfig,
-  motion,
-  useInView,
-  AnimatePresence,
-  useReducedMotion,
-} from "framer-motion";
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  type CSSProperties,
+} from "react";
+import { useInView } from "../../hooks/useInView";
 import ScrollHint from "../../components/ScrollHint";
 import Footer, { socials } from "../../components/Footer";
 import HeroActions from "./components/HeroActions";
 import Testimonials from "./components/Testimonials";
 import { useTextScramble } from "../../hooks/useTextScramble";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { webhookImage, type ResponsiveImage } from "./projectImages";
+
+/* useLayoutEffect warns during server prerendering; fall back to
+   useEffect on the server and keep the synchronous measurement in the
+   browser. */
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /* ────────────────────────────────────────────
    NETWORK CANVAS BACKGROUND
@@ -32,24 +41,29 @@ function NetworkCanvas() {
     const ctx = cvs.getContext("2d");
     if (!ctx) return;
 
-    const COUNT = 45;
     const LINK = 140;
 
     type P = { x: number; y: number; vx: number; vy: number };
     let particles: P[] = [];
     let raf: number | undefined;
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
+    let lastPaint = 0;
 
     const resize = () => {
-      cvs.width = cvs.offsetWidth * devicePixelRatio;
-      cvs.height = cvs.offsetHeight * devicePixelRatio;
-      ctx.scale(devicePixelRatio, devicePixelRatio);
+      // Cap DPR (3x phones otherwise clear/paint a huge backing store).
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cvs.width = Math.round(cvs.offsetWidth * dpr);
+      cvs.height = Math.round(cvs.offsetHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
     const seed = () => {
       resize();
       const w = cvs.offsetWidth;
       const h = cvs.offsetHeight;
-      particles = Array.from({ length: COUNT }, () => ({
+      const count = w < 768 ? 28 : 45;
+      particles = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         y: Math.random() * h,
         vx: (Math.random() - 0.5) * 0.25,
@@ -57,15 +71,16 @@ function NetworkCanvas() {
       }));
     };
 
-    // Single frame paint — identical visuals, no scheduling.
-    const paint = () => {
+    // `step` advances positions by a normalized number of 60fps frames so
+    // throttling the paint rate does not slow the motion down.
+    const paint = (step: number) => {
       const w = cvs.offsetWidth;
       const h = cvs.offsetHeight;
       ctx.clearRect(0, 0, w, h);
 
       for (const p of particles) {
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * step;
+        p.y += p.vy * step;
         if (p.x < 0 || p.x > w) p.vx *= -1;
         if (p.y < 0 || p.y > h) p.vy *= -1;
 
@@ -92,9 +107,15 @@ function NetworkCanvas() {
       }
     };
 
-    const draw = () => {
+    const draw = (time: number) => {
       if (!runningRef.current) return;
-      paint();
+      // ~30fps: the watermark is ambient, and halving paints keeps the main
+      // thread free during scrolling and interactions.
+      const delta = lastPaint === 0 ? 16.67 : time - lastPaint;
+      if (delta >= 32) {
+        lastPaint = time;
+        paint(Math.min(delta / 16.67, 2));
+      }
       raf = requestAnimationFrame(draw);
     };
 
@@ -102,6 +123,7 @@ function NetworkCanvas() {
       if (runningRef.current || reduceMotion) return;
       if (!inViewRef.current || document.hidden) return;
       runningRef.current = true;
+      lastPaint = 0;
       raf = requestAnimationFrame(draw);
     };
 
@@ -112,19 +134,32 @@ function NetworkCanvas() {
     };
 
     seed();
+    // Paint one static frame synchronously so the hero never looks empty,
+    // then defer the animation loop until the main thread is idle.
+    paint(0);
 
-    if (reduceMotion) {
-      // Static single frame only — no animation loop.
-      paint();
-    } else {
-      start();
+    if (!reduceMotion) {
+      const begin = () => start();
+      const requestIdle = (
+        window as Window & {
+          requestIdleCallback?: (
+            callback: () => void,
+            options?: { timeout: number }
+          ) => number;
+        }
+      ).requestIdleCallback;
+      if (typeof requestIdle === "function") {
+        idleId = requestIdle.call(window, begin, { timeout: 1500 });
+      } else {
+        timeoutId = window.setTimeout(begin, 200);
+      }
     }
 
     const onResize = () => {
       // Re-fit the backing store + re-seed positions only.
       // Deliberately does NOT restart the loop when paused.
       seed();
-      if (reduceMotion) paint();
+      paint(0);
     };
 
     // Pause when the hero scrolls out of view; resume on return.
@@ -148,6 +183,12 @@ function NetworkCanvas() {
     window.addEventListener("resize", onResize);
     return () => {
       stop();
+      if (idleId !== undefined) {
+        (
+          window as Window & { cancelIdleCallback?: (handle: number) => void }
+        ).cancelIdleCallback?.(idleId);
+      }
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       io.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", onResize);
@@ -157,6 +198,7 @@ function NetworkCanvas() {
   return (
     <canvas
       ref={canvasRef}
+      aria-hidden="true"
       className="absolute inset-0 w-full h-full pointer-events-none"
     />
   );
@@ -167,27 +209,40 @@ function NetworkCanvas() {
    Thin, faded decorative lines scattered across
    the hero section — like faint circuit traces.
    ──────────────────────────────────────────── */
-function GreenLines() {
-  const lines = useMemo(() => {
-    /* eslint-disable react-hooks/purity */
-    return Array.from({ length: 18 }, () => ({
-      x1: Math.random() * 100,
-      y1: Math.random() * 100,
-      x2: Math.random() * 100,
-      y2: Math.random() * 100,
-      opacity: 0.04 + Math.random() * 0.06,
-      strokeWidth: 0.5 + Math.random() * 1.2,
-    }));
-    /* eslint-enable react-hooks/purity */
-  }, []);
+/* Deterministic PRNG so the prerendered markup and the first client
+   render produce identical line coordinates (no hydration mismatch)
+   while still looking randomly scattered on every page load. */
+function createSeededRandom(seed: number) {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
+const greenLines = (() => {
+  const random = createSeededRandom(0x9e3779b9);
+  return Array.from({ length: 18 }, () => ({
+    x1: random() * 100,
+    y1: random() * 100,
+    x2: random() * 100,
+    y2: random() * 100,
+    opacity: 0.04 + random() * 0.06,
+    strokeWidth: 0.5 + random() * 1.2,
+  }));
+})();
+
+function GreenLines() {
   return (
     <svg
+      aria-hidden="true"
       className="absolute inset-0 w-full h-full pointer-events-none"
       preserveAspectRatio="none"
       viewBox="0 0 100 100"
     >
-      {lines.map((l, i) => (
+      {greenLines.map((l, i) => (
         <line
           key={i}
           x1={`${l.x1}%`}
@@ -209,13 +264,33 @@ function GreenLines() {
    Active section tracked via IntersectionObserver.
    ──────────────────────────────────────────── */
 function Navigation() {
-  const reduceMotion = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const desktopNavRef = useRef<HTMLDivElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
 
+  // rAF-throttled scroll state; only re-renders when crossing the 60px line.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    let ticking = false;
+    let last = false;
+    const update = () => {
+      ticking = false;
+      const next = window.scrollY > 60;
+      if (next !== last) {
+        last = next;
+        setScrolled(next);
+      }
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -234,6 +309,48 @@ function Navigation() {
     return () => obs.disconnect();
   }, []);
 
+  // Close the mobile menu on Escape and restore focus to the toggle.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
+  // Measure the active link so the underline can slide with the same
+  // spring as before without pulling in Framer's layout-projection bundle.
+  useIsomorphicLayoutEffect(() => {
+    let cancelled = false;
+    const measure = () => {
+      const link = linkRefs.current[active];
+      const container = desktopNavRef.current;
+      if (!link || !container) {
+        setPill(null);
+        return;
+      }
+      const linkRect = link.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      setPill({
+        left: linkRect.left - containerRect.left,
+        width: linkRect.width,
+      });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    document.fonts?.ready.then(() => {
+      if (!cancelled) measure();
+    });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("resize", measure);
+    };
+  }, [active]);
+
   const links = [
     "home",
     "about",
@@ -244,19 +361,13 @@ function Navigation() {
   ];
 
   return (
-    <motion.nav
+    <nav
       aria-label="Primary navigation"
-      className={`fixed top-0 w-full z-50 transition-all duration-500 ${
+      className={`nav-enter fixed top-0 w-full z-50 transition-all duration-500 ${
         scrolled
           ? "bg-white/80 dark:bg-gray-950/80 backdrop-blur-lg shadow-[0_1px_0_rgba(34,197,94,0.08)]"
           : "bg-transparent"
       }`}
-      initial={reduceMotion ? false : { y: -80 }}
-      animate={{ y: 0 }}
-      transition={{
-        duration: reduceMotion ? 0 : 0.7,
-        ease: [0.25, 0.46, 0.45, 0.94],
-      }}
     >
       <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
         {/* Logo */}
@@ -270,11 +381,14 @@ function Navigation() {
           </span>
         </a>
 
-        {/* Desktop links */}
-        <div className="hidden md:flex items-center gap-8">
+        {/* Desktop links + sliding underline */}
+        <div ref={desktopNavRef} className="relative hidden md:flex items-center gap-8">
           {links.map((l) => (
             <a
               key={l}
+              ref={(node) => {
+                linkRefs.current[l] = node;
+              }}
               href={`#${l}`}
               aria-current={active === l ? "location" : undefined}
               className={`relative flex min-h-11 items-center text-[13px] uppercase tracking-widest font-medium transition-colors duration-300 ${
@@ -284,23 +398,22 @@ function Navigation() {
               }`}
             >
               {l}
-              {active === l && (
-                <motion.span
-                  layoutId="nav-pill"
-                  className="absolute bottom-2 left-0 right-0 h-[2px] bg-green-500 dark:bg-green-500 rounded-full"
-                  transition={
-                    reduceMotion
-                      ? { duration: 0 }
-                      : { type: "spring", stiffness: 380, damping: 30 }
-                  }
-                />
-              )}
             </a>
           ))}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-0 h-[2px] rounded-full bg-green-500 transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1.35,0.36,1)]"
+            style={{
+              transform: `translateX(${pill ? pill.left : 0}px)`,
+              width: pill ? pill.width : 0,
+              opacity: pill ? 1 : 0,
+            }}
+          />
         </div>
 
         {/* Mobile hamburger */}
         <button
+          ref={menuButtonRef}
           type="button"
           className="md:hidden flex h-11 w-11 flex-col items-center justify-center gap-[5px] rounded-full"
           onClick={() => setMenuOpen(!menuOpen)}
@@ -326,20 +439,17 @@ function Navigation() {
         </button>
       </div>
 
-      {/* Mobile menu — grid-rows 0fr→1fr avoids Framer Motion's
-          expensive "auto" height measurement; same 0.3s timing. */}
-      <motion.div
+      {/* Mobile menu — grid-rows 0fr→1fr avoids expensive "auto" height
+          measurement; same 0.3s timing. */}
+      <div
         id="mobile-primary-navigation"
         aria-hidden={!menuOpen}
         inert={!menuOpen}
-        initial={false}
-        animate={
-          menuOpen
-            ? { gridTemplateRows: "1fr", opacity: 1 }
-            : { gridTemplateRows: "0fr", opacity: 0 }
-        }
-        transition={{ duration: reduceMotion ? 0 : 0.3 }}
-        className={`md:hidden grid overflow-hidden bg-white/95 dark:bg-gray-950/95 backdrop-blur-lg ${
+        style={{
+          gridTemplateRows: menuOpen ? "1fr" : "0fr",
+          opacity: menuOpen ? 1 : 0,
+        }}
+        className={`md:hidden grid overflow-hidden bg-white/95 dark:bg-gray-950/95 backdrop-blur-lg transition-[grid-template-rows,opacity] duration-300 ease-out ${
           menuOpen ? "border-t border-green-100 dark:border-green-900" : ""
         }`}
       >
@@ -361,8 +471,8 @@ function Navigation() {
             ))}
           </div>
         </div>
-      </motion.div>
-    </motion.nav>
+      </div>
+    </nav>
   );
 }
 
@@ -375,8 +485,8 @@ function Hero() {
   const reduceMotion = useReducedMotion();
   const [nameReady, setNameReady] = useState(false);
   const [titleReady, setTitleReady] = useState(false);
-  const scrambledName = useTextScramble("Peter Isaac", nameReady, reduceMotion);
-  const scrambledTitle = useTextScramble("Backend Developer", titleReady, reduceMotion);
+  const nameRef = useTextScramble("Peter Isaac", nameReady, reduceMotion);
+  const titleRef = useTextScramble("Backend Developer", titleReady, reduceMotion);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -397,45 +507,35 @@ function Hero() {
       {/* Subtle network background */}
       <NetworkCanvas />
 
-      {/* ★ NEW: Random faded green lines */}
+      {/* Random faded green lines */}
       <GreenLines />
 
       {/* Faint green glow */}
-      <div className="absolute w-[500px] h-[500px] rounded-full bg-green-400/[0.04] blur-[100px] pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="absolute w-[500px] h-[500px] rounded-full bg-green-400/[0.04] blur-[100px] pointer-events-none"
+      />
 
       <div className="relative z-10 text-center px-6">
-        {/* Greeting line */}
-        <motion.p
-          className="text-sm font-mono text-green-800 dark:text-green-400 mb-6 tracking-wider"
-          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.1 }}
-        >
+        {/* Greeting line (CSS entrance — animates without waiting for JS) */}
+        <p className="hero-greeting text-sm font-mono text-green-800 dark:text-green-400 mb-6 tracking-wider">
           hello, I'm
-        </motion.p>
+        </p>
 
         {/* Name with scramble */}
-        <motion.h1
-          className="text-5xl sm:text-6xl md:text-8xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100"
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : 0.2 }}
-        >
-          <span aria-hidden="true">{scrambledName}</span>
+        <h1 className="hero-name text-5xl sm:text-6xl md:text-8xl font-extrabold tracking-tight text-gray-900 dark:text-gray-100">
+          <span ref={nameRef} aria-hidden="true">Peter Isaac</span>
           <span className="sr-only">Peter Isaac</span>
-        </motion.h1>
+        </h1>
 
         {/* Title with scramble */}
-        <motion.div
-          className="mt-4 flex items-center justify-center gap-1 text-lg sm:text-xl md:text-2xl font-mono"
-          initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: reduceMotion ? 0 : 0.95, duration: reduceMotion ? 0 : 0.6 }}
-        >
+        <div className="hero-title mt-4 flex items-center justify-center gap-1 text-lg sm:text-xl md:text-2xl font-mono">
           <span aria-hidden="true" className="text-gray-300 select-none">{">"}</span>
-          <span aria-hidden="true" className="text-green-700 dark:text-green-400 font-semibold">{scrambledTitle}</span>
+          <span ref={titleRef} aria-hidden="true" className="text-green-700 dark:text-green-400 font-semibold">
+            Backend Developer
+          </span>
           <span className="sr-only">Backend Developer</span>
-        </motion.div>
+        </div>
 
         {/* CTA Buttons */}
         <div className="mt-8">
@@ -455,6 +555,7 @@ function About() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
   const reducedMotion = useReducedMotion();
+  const visible = inView || reducedMotion;
 
   const stats = [
     { value: "20", label: "Years Old" },
@@ -465,23 +566,18 @@ function About() {
   return (
     <section id="about" ref={ref} className="py-28 bg-gradient-to-b from-green-50/60 to-white dark:from-gray-900 dark:to-gray-950">
       <div className="max-w-5xl mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-        >
+        <div className="reveal" data-visible={visible}>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-12">
             About Me
           </h2>
-        </motion.div>
+        </div>
 
         <div className="grid md:grid-cols-5 gap-12 items-start">
           {/* Text */}
-          <motion.div
-            className="md:col-span-3 space-y-5 text-slate-600 dark:text-slate-300 leading-relaxed text-[15px]"
-            initial={{ opacity: 0, y: 30 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.7, delay: 0.15 }}
+          <div
+            className="reveal md:col-span-3 space-y-5 text-slate-600 dark:text-slate-300 leading-relaxed text-[15px]"
+            data-visible={visible}
+            style={{ transitionDelay: reducedMotion ? "0ms" : "150ms" }}
           >
             <p>
               Behind every product that “just works” is a backend that had to get a hundred decisions right before anyone noticed it existed.
@@ -498,37 +594,21 @@ function About() {
                 Egypt
               </span>
             </div>
-          </motion.div>
+          </div>
 
           {/* Stats cards */}
-          <motion.div
-            className="md:col-span-2 space-y-4"
-            variants={{
-              hidden: {},
-              visible: {
-                transition: { staggerChildren: 0.15 },
-              },
-            }}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-          >
-            {stats.map((s, _i) => (
-                <motion.div
+          <div className="md:col-span-2 space-y-4">
+            {stats.map((s, i) => (
+                <div
                   key={s.label}
-                  className="p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900 transition-all duration-300"
-                  variants={{
-                    hidden: { opacity: 0, x: -60 },
-                    visible: {
-                      opacity: 1,
-                      x: 0,
-                      transition: { duration: 0.5, ease: "easeOut" },
-                    },
-                  }}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, amount: 0.3 }}
-                  animate={reducedMotion ? "visible" : undefined}
+                  className="reveal reveal-x p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900"
+                  data-visible={visible}
+                  style={{
+                    "--reveal-x": "-60px",
+                    "--reveal-duration": "0.5s",
+                    "--reveal-ease": "ease-out",
+                    transitionDelay: reducedMotion ? "0ms" : `${i * 150}ms`,
+                  } as CSSProperties}
                 >
                   <div className="text-3xl font-extrabold text-green-700 dark:text-green-400">
                     {s.value}
@@ -536,9 +616,9 @@ function About() {
                   <div className="text-xs text-slate-600 dark:text-slate-300 mt-1 uppercase tracking-wider">
                     {s.label}
                   </div>
-                </motion.div>
+                </div>
               ))}
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>
@@ -595,6 +675,8 @@ const skillDetails: Record<string, { usedIn: string[]; experience: string }> = {
 function SkillPill({
   name,
   active,
+  visible,
+  delayMs,
   onHoverChange,
   onSelect,
   onToggle,
@@ -604,6 +686,8 @@ function SkillPill({
   // are visible at a time. Tapping a pill selects it and it stays
   // visible until a different pill is tapped — no auto-hide timer.
   active: boolean;
+  visible: boolean;
+  delayMs: number;
   onHoverChange: (hovering: boolean) => void;
   onSelect: () => void;
   onToggle: () => void;
@@ -615,9 +699,8 @@ function SkillPill({
   // edge pills; html/body overflow-x:hidden then clips them (looks like the section is cut off).
   const [shiftX, setShiftX] = useState(0);
   const tipRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!active || !tipRef.current) {
       setShiftX(0);
       return;
@@ -638,24 +721,19 @@ function SkillPill({
   }, [active, name]);
 
   return (
-    <motion.div
-      className="relative inline-flex"
+    <div
+      className="reveal relative inline-flex"
+      data-visible={visible}
       onMouseEnter={() => onHoverChange(true)}
       onMouseLeave={() => onHoverChange(false)}
-      variants={{
-        hidden: { opacity: 0, y: 15 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.35, ease: "easeOut" },
-        },
-      }}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.2 }}
-      animate={reducedMotion ? "visible" : undefined}
+      style={{
+        "--reveal-y": "15px",
+        "--reveal-duration": "0.35s",
+        "--reveal-ease": "ease-out",
+        transitionDelay: `${delayMs}ms`,
+      } as CSSProperties}
     >
-      <motion.button
+      <button
         type="button"
         aria-label={`${name} details`}
         aria-expanded={active}
@@ -667,15 +745,10 @@ function SkillPill({
         onKeyDown={(event) => {
           if (event.key === "Escape" && active) onToggle();
         }}
-        className="min-h-11 rounded-full bg-green-50 dark:bg-gray-900 px-4 text-sm font-medium text-green-700 dark:text-green-400 border border-green-100 dark:border-green-900 hover:bg-green-100 dark:hover:bg-green-900/40 hover:border-green-300 dark:hover:border-green-700 cursor-pointer select-none"
-        whileHover={{
-          scale: 1.08,
-          y: -3,
-          transition: { duration: 0.2 },
-        }}
+        className="min-h-11 rounded-full bg-green-50 dark:bg-gray-900 px-4 text-sm font-medium text-green-700 dark:text-green-400 border border-green-100 dark:border-green-900 hover:bg-green-100 dark:hover:bg-green-900/40 hover:border-green-300 dark:hover:border-green-700 cursor-pointer select-none transition-[transform,background-color,border-color] duration-200 ease-out hover:-translate-y-[3px] hover:scale-[1.08]"
       >
         {name}
-      </motion.button>
+      </button>
       {details && (
         <div
           ref={tipRef}
@@ -709,13 +782,15 @@ function SkillPill({
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }
 
 function Skills() {
   const ref = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
+  const inView = useInView(ref, { once: true, amount: 0.2 });
+  const visible = inView || reducedMotion;
   // Which pill's details are visible (null = none). Shared so that
   // tapping a different skill moves the selection there instead of
   // stacking tooltips, and nothing auto-hides on a timer.
@@ -724,12 +799,7 @@ function Skills() {
   return (
     <section id="skills" ref={ref} className="py-28 bg-white dark:bg-gray-950">
       <div className="max-w-5xl mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.7 }}
-        >
+        <div className="reveal" data-visible={visible}>
           {/* Heading + hint share a shrink-wrapped flex row (w-fit, no
               justify-between) so the hint always sits directly next to
               the heading text; it wraps below only if both truly don't
@@ -743,60 +813,48 @@ function Skills() {
               color="#000"
             />
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          className="space-y-10"
-          variants={{
-            hidden: {},
-            visible: {
-              transition: { staggerChildren: 0.15 },
-            },
-          }}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
-          animate={reducedMotion ? "visible" : undefined}
-        >
-          {skillGroups.map((group) => (
-            <motion.div
+        <div className="space-y-10">
+          {skillGroups.map((group, groupIndex) => (
+            <div
               key={group.title}
-              variants={{
-                hidden: { opacity: 0, y: 20 },
-                visible: {
-                  opacity: 1,
-                  y: 0,
-                  transition: { staggerChildren: 0.06 },
-                },
-              }}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
-              animate={reducedMotion ? "visible" : undefined}
+              className="reveal"
+              data-visible={visible}
+              style={{
+                "--reveal-y": "20px",
+                "--reveal-duration": "0.45s",
+                "--reveal-ease": "ease-out",
+                transitionDelay: reducedMotion
+                  ? "0ms"
+                  : `${groupIndex * 150}ms`,
+              } as CSSProperties}
             >
-              <motion.h3
-                variants={{
-                  hidden: { opacity: 0, y: -10 },
-                  visible: {
-                    opacity: 1,
-                    y: 0,
-                    transition: { duration: 0.4 },
-                  },
-                }}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                animate={reducedMotion ? "visible" : undefined}
-                className="text-xs font-mono text-slate-600 dark:text-slate-300 uppercase tracking-widest mb-4 max-w-full break-words"
+              <h3
+                className="reveal text-xs font-mono text-slate-600 dark:text-slate-300 uppercase tracking-widest mb-4 max-w-full break-words"
+                data-visible={visible}
+                style={{
+                  "--reveal-y": "-10px",
+                  "--reveal-duration": "0.4s",
+                  transitionDelay: reducedMotion
+                    ? "0ms"
+                    : `${groupIndex * 150}ms`,
+                } as CSSProperties}
               >
                 {group.title}
-              </motion.h3>
+              </h3>
               <div className="flex flex-wrap gap-2.5">
-                {group.items.map((item) => (
+                {group.items.map((item, itemIndex) => (
                   <SkillPill
                     key={item}
                     name={item}
                     active={activeSkill === item}
+                    visible={visible}
+                    delayMs={
+                      reducedMotion
+                        ? 0
+                        : groupIndex * 150 + 60 + itemIndex * 60
+                    }
                     onHoverChange={(hovering) =>
                       setActiveSkill(hovering ? item : null)
                     }
@@ -807,9 +865,9 @@ function Skills() {
                   />
                 ))}
               </div>
-            </motion.div>
+            </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
@@ -826,8 +884,52 @@ interface Project {
   github: string;
   demo: string;
   category: string;
-  image: string;
+  image: string | ResponsiveImage;
   paragraphs?: string[];
+}
+
+function ProjectPicture({
+  image,
+  alt,
+  sizes,
+  className,
+  loading = "lazy",
+}: {
+  image: string | ResponsiveImage;
+  alt: string;
+  sizes: string;
+  className: string;
+  loading?: "lazy" | "eager";
+}) {
+  if (typeof image === "string") {
+    return (
+      <img
+        src={image}
+        alt={alt}
+        className={className}
+        loading={loading}
+        decoding="async"
+      />
+    );
+  }
+
+  return (
+    <picture className="contents">
+      <source type="image/avif" srcSet={image.avif} sizes={sizes} />
+      <source type="image/webp" srcSet={image.webp} sizes={sizes} />
+      <img
+        src={image.fallback}
+        srcSet={image.jpg}
+        sizes={sizes}
+        width={image.width}
+        height={image.height}
+        alt={alt}
+        className={className}
+        loading={loading}
+        decoding="async"
+      />
+    </picture>
+  );
 }
 
 const projects: Project[] = [
@@ -850,7 +952,7 @@ const projects: Project[] = [
     github: "https://github.com/peterisaac-00/Webhook-Delivery-System",
     demo: "https://webhook-delivery-frontend-nu.vercel.app/",
     category: "",
-    image: "/webhook-delivery-system.png",
+    image: webhookImage,
     paragraphs: [
       "A production-oriented webhook platform built to make event delivery reliable, observable, and easy to manage.",
       "The application accepts webhook events, queues delivery jobs, sends requests to external endpoints, and records every attempt from acceptance to final outcome.",
@@ -927,38 +1029,27 @@ function ProjectModal({
   }, []);
 
   return (
-    <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
-    >
+    <div className="modal-fade-enter fixed inset-0 z-[100] flex items-center justify-center p-4">
       {/* Backdrop */}
-      <motion.div
+      <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
       />
 
       {/* On phones the preview leads the reading flow; at desktop widths the
           modal returns to its deliberate side-by-side composition. */}
-      <motion.div
+      <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-modal-title"
-        className="relative z-10 grid h-[min(780px,calc(100vh-32px))] w-[94vw] max-w-[1180px] grid-cols-1 grid-rows-[42%_58%] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] shadow-2xl shadow-black/30 sm:h-[min(780px,86vh)] sm:grid-cols-[minmax(0,1.12fr)_minmax(320px,.88fr)] sm:grid-rows-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(380px,.88fr)]"
-        initial={{ opacity: 0, scale: 0.92, y: 30 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.92, y: 30 }}
-        transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+        className="modal-panel-enter relative z-10 grid h-[min(780px,calc(100vh-32px))] w-[94vw] max-w-[1180px] grid-cols-1 grid-rows-[42%_58%] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] shadow-2xl shadow-black/30 sm:h-[min(780px,86vh)] sm:grid-cols-[minmax(0,1.12fr)_minmax(320px,.88fr)] sm:grid-rows-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(380px,.88fr)]"
       >
         <div className="relative min-w-0 overflow-hidden bg-[#031c15] p-3 sm:p-4 lg:p-5">
-          <img
-            src={project.image}
+          <ProjectPicture
+            image={project.image}
             alt={`${project.name} project preview`}
+            sizes="(max-width: 640px) 94vw, 620px"
+            loading="eager"
             className="block h-full w-full rounded-xl object-contain shadow-[0_20px_50px_rgba(0,0,0,0.28)]"
           />
           <div
@@ -977,6 +1068,7 @@ function ProjectModal({
             aria-label="Close project details"
           >
             <svg
+              aria-hidden="true"
               className="h-[18px] w-[18px]"
               fill="none"
               viewBox="0 0 24 24"
@@ -1052,8 +1144,8 @@ function ProjectModal({
             </a>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -1065,6 +1157,8 @@ function ProjectModal({
 function Projects() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
+  const reducedMotion = useReducedMotion();
+  const visible = inView || reducedMotion;
   const [selected, setSelected] = useState<Project | null>(null);
   const handleCloseModal = useCallback(() => setSelected(null), []);
 
@@ -1076,11 +1170,7 @@ function Projects() {
         className="py-28 ambient-section-surface text-gray-900 dark:text-white"
       >
         <div className="max-w-5xl mx-auto px-6">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.7 }}
-          >
+          <div className="reveal" data-visible={visible}>
             <p className="text-xs font-mono text-emerald-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// projects"}
             </p>
@@ -1096,23 +1186,38 @@ function Projects() {
                 darkColor="#fff"
               />
             </div>
-          </motion.div>
+          </div>
 
           <div className="grid sm:grid-cols-2 gap-5">
             {projects.map((p, i) => (
-<motion.article
+                <article
                   key={p.name}
+                  data-visible={visible}
+                  style={{
+                    "--reveal-duration": "0.6s",
+                    transitionDelay: reducedMotion ? "0ms" : `${i * 120}ms`,
+                  } as CSSProperties}
                   className={
                     i > 0
-                      ? "group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-default pointer-events-none select-none"
-                      : "group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-pointer"
+                      ? "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-default pointer-events-none select-none"
+                      : "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-pointer"
                   }
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={inView ? { opacity: 1, y: 0 } : {}}
-                  transition={{ duration: 0.6, delay: i * 0.12 }}
                   onClick={i === 0 ? () => setSelected(p) : undefined}
+                  onKeyDown={
+                    i === 0
+                      ? (event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            setSelected(p);
+                          }
+                        }
+                      : undefined
+                  }
+                  role={i === 0 ? "button" : undefined}
+                  aria-haspopup={i === 0 ? "dialog" : undefined}
+                  aria-label={i === 0 ? `${p.name} — view project details` : undefined}
                   aria-disabled={i > 0 || undefined}
-                  tabIndex={i > 0 ? -1 : undefined}
+                  tabIndex={i > 0 ? -1 : 0}
                 >
                   <div
                     className={
@@ -1142,9 +1247,10 @@ function Projects() {
                       }
                     >
                       {i === 0 && (
-                        <img
-                          src={p.image}
+                        <ProjectPicture
+                          image={p.image}
                           alt=""
+                          sizes="(max-width: 640px) 100vw, 430px"
                           className="h-full w-full object-cover"
                         />
                       )}
@@ -1235,21 +1341,19 @@ function Projects() {
                       </span>
                     </div>
                   )}
-                </motion.article>
+                </article>
             ))}
           </div>
         </div>
       </section>
 
       {/* Project detail modal */}
-      <AnimatePresence>
-        {selected && (
-          <ProjectModal
-            project={selected}
-            onClose={handleCloseModal}
-          />
-        )}
-      </AnimatePresence>
+      {selected && (
+        <ProjectModal
+          project={selected}
+          onClose={handleCloseModal}
+        />
+      )}
     </>
   );
 }
@@ -1261,15 +1365,13 @@ function Projects() {
 function Contact() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
+  const reducedMotion = useReducedMotion();
+  const visible = inView || reducedMotion;
 
   return (
     <section id="contact" ref={ref} className="pt-28 pb-20 bg-white dark:bg-gray-950">
       <div className="max-w-5xl mx-auto px-6 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7 }}
-        >
+        <div className="reveal" data-visible={visible}>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-gray-100 mb-4">
             Let's Connect
           </h2>
@@ -1277,22 +1379,23 @@ function Contact() {
             I'm always open to discussing new projects, creative ideas, or
             opportunities to be part of something great.
           </p>
-        </motion.div>
+        </div>
 
-        <motion.div
-          className="flex flex-wrap justify-center gap-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.7, delay: 0.25 }}
+        <div
+          className="reveal flex flex-wrap justify-center gap-4"
+          data-visible={visible}
+          style={{
+            "--reveal-y": "20px",
+            transitionDelay: reducedMotion ? "0ms" : "250ms",
+          } as CSSProperties}
         >
           {socials.map((s) => (
-            <motion.a
+            <a
               key={s.label}
               href={s.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-3 px-5 py-3 rounded-full border border-green-200 dark:border-green-900 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400 transition-all duration-300"
-              whileHover={{ y: -2 }}
+              className="group flex items-center gap-3 px-5 py-3 rounded-full border border-green-200 dark:border-green-900 hover:bg-green-50 dark:hover:bg-green-900/20 hover:border-green-400 transition-all duration-300 hover:-translate-y-0.5"
             >
               <span className="w-9 h-9 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center text-green-700 dark:text-green-400 font-mono text-xs font-bold group-hover:bg-green-200 dark:group-hover:bg-green-800 transition-colors">
                 {s.icon}
@@ -1300,9 +1403,9 @@ function Contact() {
               <span className="text-slate-700 dark:text-slate-300 text-sm font-medium">
                 {s.label}
               </span>
-            </motion.a>
+            </a>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
@@ -1313,35 +1416,29 @@ function Contact() {
    (Footer lives in components/Footer so /admin and /feedback
    can render the exact same footer.)
    ──────────────────────────────────────────── */
-
-/* ────────────────────────────────────────────
-   APP — puts it all together
-   ──────────────────────────────────────────── */
 export default function HomePage() {
   return (
-    <MotionConfig reducedMotion="user">
-      <>
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-green-800 focus:px-4 focus:py-3 focus:font-semibold focus:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-300"
-        >
-          Skip to main content
-        </a>
-        <Navigation />
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased"
-        >
-          <Hero />
-          <About />
-          <Skills />
-          <Projects />
-          <Testimonials />
-          <Contact />
-        </main>
-        <Footer />
-      </>
-    </MotionConfig>
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-green-800 focus:px-4 focus:py-3 focus:font-semibold focus:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-300"
+      >
+        Skip to main content
+      </a>
+      <Navigation />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased"
+      >
+        <Hero />
+        <About />
+        <Skills />
+        <Projects />
+        <Testimonials />
+        <Contact />
+      </main>
+      <Footer />
+    </>
   );
 }

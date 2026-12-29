@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { ApiError, submitTestimonial } from "../../services/testimonials";
 
 /* ────────────────────────────────────────────
@@ -69,17 +69,18 @@ function Reveal({
   const reduceMotion = useReducedMotion();
   if (reduceMotion) return <>{children}</>;
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-      transition={
-        active
-          ? { delay, duration: 0.35, ease: "easeOut" }
-          : { duration: 0 }
-      }
+    <div
+      className="reveal"
+      data-visible={active}
+      style={{
+        "--reveal-y": "14px",
+        "--reveal-duration": "0.35s",
+        "--reveal-ease": "ease-out",
+        transitionDelay: active ? `${delay}s` : "0ms",
+      } as CSSProperties}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -480,20 +481,13 @@ export default function FeedbackPage() {
   const cardBody = submitted ? (
     <div className="text-center py-6">
       <Reveal active={expanded} delay={reduceMotion ? 0 : 0.1}>
-        <motion.div
-          className="mx-auto mb-6 flex items-center justify-center rounded-full"
+        <div
+          className="success-pop mx-auto mb-6 flex items-center justify-center rounded-full"
           style={{
             width: 56,
             height: 56,
             backgroundColor: "var(--accent-green)",
           }}
-          initial={reduceMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={
-            reduceMotion
-              ? { duration: 0.2 }
-              : { type: "spring", stiffness: 300, damping: 20, delay: 0.1 }
-          }
         >
           <svg
             className="h-7 w-7"
@@ -504,18 +498,15 @@ export default function FeedbackPage() {
             strokeWidth={2.5}
             aria-hidden="true"
           >
-            <motion.path
+            <path
+              className="success-check"
               strokeLinecap="round"
               strokeLinejoin="round"
               d="M5 13l4 4L19 7"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={
-                reduceMotion ? { duration: 0 } : { duration: 0.4, delay: 0.3 }
-              }
+              pathLength={1}
             />
           </svg>
-        </motion.div>
+        </div>
       </Reveal>
       <Reveal active={expanded} delay={reduceMotion ? 0 : 0.2}>
         <h1
@@ -884,13 +875,16 @@ export default function FeedbackPage() {
               reduceMotion ? (
                 <BackToPortfolio />
               ) : (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.3, ease: "easeOut" }}
+                <div
+                  className="enter-up"
+                  style={{
+                    "--enter-y": "8px",
+                    "--enter-duration": "0.4s",
+                    "--enter-delay": "0.3s",
+                  } as CSSProperties}
                 >
                   <BackToPortfolio />
-                </motion.div>
+                </div>
               )
             ) : null}
           </div>
@@ -900,19 +894,12 @@ export default function FeedbackPage() {
             the outlined card border never change when the entrance
             runs. Only opacity animates here; the form stays hidden
             (visibility + inert) until the dot phase finishes. */}
-        <motion.div
+        <div
           role="region"
           aria-label={submitted ? "Feedback submitted" : "Feedback form"}
           aria-hidden={!expanded}
           inert={!expanded}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: expanded ? 1 : 0 }}
-          transition={
-            reduceMotion
-              ? { duration: 0.25 }
-              : { duration: 0.4, ease: "easeOut" }
-          }
-          className="w-full min-w-0 p-3.5 min-[360px]:p-5 sm:p-8"
+          className="w-full min-w-0 p-3.5 min-[360px]:p-5 sm:p-8 transition-opacity ease-out"
           style={{
             maxWidth: 640,
             borderRadius: 16,
@@ -921,43 +908,36 @@ export default function FeedbackPage() {
             boxShadow:
               "0 4px 6px -1px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.12)",
             visibility: expanded ? "visible" : "hidden",
+            opacity: expanded ? 1 : 0,
+            transitionDuration: reduceMotion ? "250ms" : "400ms",
           }}
         >
-          {/* Form ↔ thank-you swap: keyed + AnimatePresence
-              mode="wait" so the form exits before the success
-              enters. Without this the ternary unmounted the form
-              instantly and the success mount animation was cut
-              off (thank-you never appeared animated). */}
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={submitted ? "feedback-success" : "feedback-form"}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-            >
-              {cardBody}
-            </motion.div>
-          </AnimatePresence>
-        </motion.div>
+          {/* Form ↔ thank-you swap: the keyed wrapper remounts the body
+              so the success state enters with its own mount animation. */}
+          <div
+            key={submitted ? "feedback-success" : "feedback-form"}
+            className="swap-enter"
+          >
+            {cardBody}
+          </div>
+        </div>
       </div>
       {/* Decorative dot overlay: fixed to the viewport and outside the
           form's flow, so its pulse can never move the card or page.
-          It fades out as the card fades in. Skipped for reduced motion. */}
+          It fades out as the card fades in. Skipped for reduced m. */}
       {!reduceMotion && (
-        <motion.div
+        <div
           className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center"
-          initial={false}
-          animate={{ opacity: expanded ? 0 : 1 }}
-          transition={{ duration: expanded ? 0.2 : 0, ease: "easeOut" }}
+          style={{
+            opacity: expanded ? 0 : 1,
+            transition: expanded ? "opacity 200ms ease-out" : "none",
+          }}
           aria-hidden={expanded}
         >
-          <motion.div
+          <div
             role={expanded ? undefined : "status"}
             aria-label={expanded ? undefined : "Loading feedback form"}
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ opacity: 1, scale: [0, 1, 1.25, 1] }}
-            transition={{ duration: 0.7, times: [0, 0.4, 0.7, 1], ease: "easeOut" }}
+            className="feedback-dot-pulse"
             style={{
               width: 12,
               height: 12,
@@ -967,7 +947,7 @@ export default function FeedbackPage() {
                 "0 0 24px color-mix(in srgb, var(--accent-green) 55%, transparent)",
             }}
           />
-        </motion.div>
+        </div>
       )}
     </main>
   );

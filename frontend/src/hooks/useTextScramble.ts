@@ -1,34 +1,49 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
+const GLYPHS = "01{}[]<>/\\|=+-*αβγδε∞∑∏⟨⟩λμΣ";
+
+/* Text-scramble effect driven through a DOM ref instead of React state.
+   It keeps the exact same timing/visuals as before, but no longer
+   re-renders the Hero subtree on every 45ms tick. The element's initial
+   children (the real text) provide the prerendered HTML/LCP content. */
 export function useTextScramble(
   text: string,
   shouldStart: boolean,
   reduceMotion: boolean | null
-): string {
-  const [output, setOutput] = useState(text);
-  const glyphs = "01{}[]<>/\\|=+-*αβγδε∞∑∏⟨⟩λμΣ";
+): RefObject<HTMLSpanElement | null> {
+  const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+
+    node.textContent = text;
     if (!shouldStart || reduceMotion) return;
 
     let iteration = 0;
-    const id = setInterval(() => {
+    const id = window.setInterval(() => {
       iteration += 1;
-      setOutput(
-        text
-          .split("")
-          .map((char, index) => {
-            if (char === " ") return " ";
-            if (index < iteration) return text[index];
-            return glyphs[Math.floor(Math.random() * glyphs.length)];
-          })
-          .join("")
-      );
-      if (iteration >= text.length) clearInterval(id);
+      if (iteration >= text.length) {
+        window.clearInterval(id);
+        node.textContent = text;
+        return;
+      }
+
+      let output = "";
+      for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+        if (char === " ") output += " ";
+        else if (index < iteration) output += char;
+        else output += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+      }
+      node.textContent = output;
     }, 45);
 
-    return () => clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      node.textContent = text;
+    };
   }, [reduceMotion, shouldStart, text]);
 
-  return reduceMotion ? text : output;
+  return ref;
 }

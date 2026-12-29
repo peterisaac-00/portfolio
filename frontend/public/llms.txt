@@ -1,0 +1,30 @@
+# Peter Isaac — Backend Developer
+
+> Peter Isaac is a backend developer focused on reliable, maintainable software and backend systems, with hands-on experience in Node.js, Python, PostgreSQL, Redis, and Docker.
+
+## Overview
+
+Peter Isaac builds backend systems that stay predictable as products grow in users, data, and complexity. His work covers API design, data consistency, asynchronous processing, failure handling, and operational visibility.
+
+- Location: Egypt
+- Role: Backend Developer
+- Website: [peterisaac.me](https://www.peterisaac.me/)
+
+## Featured Project
+
+- [Webhook Delivery System](https://www.peterisaac.me/#projects): A production-oriented webhook platform for reliable event delivery, monitoring, retries, and status tracking, built with React, TypeScript, Node.js, Express, PostgreSQL, Redis, Docker, Railway, and Vercel.
+
+## Skills
+
+- Languages: Python, JavaScript, TypeScript, SQL
+- Frameworks and libraries: React, Node.js, Flask, Django
+- Databases: PostgreSQL, MySQL, SQLite
+- Infrastructure and tools: Docker, Vercel, Railway, Git, GitHub, Postman
+
+## Resume and Contact
+
+- [Resume (PDF)](https://www.peterisaac.me/Peter_Isaac_CV.pdf)
+- [GitHub](https://github.com/peterisaac-00)
+- [LinkedIn](https://www.linkedin.com/in/peter-isaac-138623332/)
+- [Email](mailto:lunagleam1@gmail.com)
+- [X / Twitter](https://x.com/peterisaac_0)

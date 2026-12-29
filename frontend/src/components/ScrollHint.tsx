@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "../hooks/useReducedMotion";
 
 /* ────────────────────────────────────────────
    ScrollHint

@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config config/vite.config.ts",
-    "build": "vite build --config config/vite.config.ts",
+    "build": "vite build --config config/vite.config.ts && vite build --config config/vite.ssr.config.ts && node config/prerender.mjs",
+    "optimize:assets": "node config/optimize-assets.mjs",
     "preview": "vite preview --config config/vite.config.ts",
     "lint": "eslint --config config/eslint.config.js frontend backend api"
   },
   "dependencies": {
     "@vercel/node": "^42.0.0",
-    "framer-motion": "^12.38.0",
-    "pdfjs-dist": "^6.5.438",
+    "@vercel/speed-insights": "^2.1.1",
     "pg": "^8.23.0",
     "react": "19.2.3",
     "react-dom": "19.2.3"
@@ -34,6 +34,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "nanoid": "^5.1.5",
     "postcss": "^8.5.4",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "vite": "^7.3.6"

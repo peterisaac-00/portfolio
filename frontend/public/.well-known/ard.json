@@ -1,0 +1,51 @@
+{
+  "specVersion": "0.9",
+  "host": {
+    "displayName": "Peter Isaac",
+    "identifier": "https://www.peterisaac.me/",
+    "documentationUrl": "https://www.peterisaac.me/",
+    "logoUrl": "https://www.peterisaac.me/icon-512.png"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:peterisaac.me:portfolio",
+      "displayName": "Peter Isaac — Backend Developer Portfolio",
+      "type": "application/xhtml+xml",
+      "url": "https://www.peterisaac.me/",
+      "description": "Portfolio of Peter Isaac, a backend developer focused on reliable, maintainable software and backend systems.",
+      "representativeQueries": [
+        "Who is Peter Isaac?",
+        "Peter Isaac backend developer portfolio",
+        "Peter Isaac skills and projects"
+      ],
+      "tags": ["portfolio", "backend", "nodejs", "python", "postgresql"],
+      "updatedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "identifier": "urn:air:peterisaac.me:resume",
+      "displayName": "Peter Isaac Resume",
+      "type": "application/pdf",
+      "url": "https://www.peterisaac.me/Peter_Isaac_CV.pdf",
+      "description": "Resume of Peter Isaac, Backend Developer.",
+      "representativeQueries": [
+        "Download Peter Isaac resume",
+        "Peter Isaac CV PDF"
+      ],
+      "tags": ["resume", "cv"],
+      "updatedAt": "2026-12-29T00:00:00Z"
+    },
+    {
+      "identifier": "urn:air:peterisaac.me:llms-txt",
+      "displayName": "Peter Isaac portfolio llms.txt",
+      "type": "application/llms-txt",
+      "url": "https://www.peterisaac.me/llms.txt",
+      "description": "Plain-language summary of Peter Isaac's portfolio for large language models.",
+      "representativeQueries": [
+        "Peter Isaac portfolio summary for AI",
+        "Peter Isaac llms.txt"
+      ],
+      "tags": ["llms-txt", "portfolio"],
+      "updatedAt": "2026-12-29T00:00:00Z"
+    }
+  ]
+}

@@ -3,10 +3,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import Footer from "../../components/Footer";
 import {
   ApiError,
@@ -97,7 +97,6 @@ function TopRow() {
 }
 
 export default function AdminPage() {
-  const reduceMotion = useReducedMotion();
   // null = session still being checked; never render the
   // dashboard until the server confirms who we are.
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -384,12 +383,7 @@ export default function AdminPage() {
       <main className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 antialiased min-h-screen">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16 sm:pb-20">
           <TopRow />
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.4 }}
-            className="max-w-sm mx-auto mt-10 sm:mt-16 p-5 sm:p-8 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900"
-          >
+          <div className="enter-up max-w-sm mx-auto mt-10 sm:mt-16 p-5 sm:p-8 rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-green-900">
             <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// admin"}
             </p>
@@ -431,7 +425,7 @@ export default function AdminPage() {
                 {loginBusy ? "Signing in…" : "Sign in"}
               </button>
             </form>
-          </motion.div>
+          </div>
         </div>
         <Footer />
       </main>
@@ -472,12 +466,7 @@ export default function AdminPage() {
         <TopRow />
 
         {/* Header */}
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.4 }}
-          className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-8 sm:mb-9"
-        >
+        <div className="enter-up flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-8 sm:mb-9">
           <div>
             <p className="text-xs font-mono text-green-800 dark:text-green-400 tracking-widest uppercase mb-2">
               {"// admin"}
@@ -504,14 +493,12 @@ export default function AdminPage() {
               Sign out
             </button>
           </div>
-        </motion.div>
+        </div>
 
         {/* Tabs */}
-        <motion.div
-          initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.4, delay: reduceMotion ? 0 : 0.08 }}
-          className="flex flex-wrap gap-2 mb-5"
+        <div
+          className="enter-up flex flex-wrap gap-2 mb-5"
+          style={{ animationDelay: "80ms" }}
           role="tablist"
           aria-label="Testimonial status"
           onKeyDown={(event) => {
@@ -548,7 +535,7 @@ export default function AdminPage() {
               </button>
             );
           })}
-        </motion.div>
+        </div>
 
         <div
           id="testimonial-panel"
@@ -612,12 +599,14 @@ export default function AdminPage() {
               const isActing = actionId === t.id;
               const isConfirming = confirm?.id === t.id;
               return (
-                <motion.article
+                <article
                   key={t.id}
-                  initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : Math.min(i * 0.05, 0.2) }}
-                  className="rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-emerald-900/80 transition-colors duration-200 hover:border-green-200 dark:hover:border-emerald-700/80"
+                  className="enter-up rounded-2xl bg-white dark:bg-gray-950 border border-green-100/80 dark:border-emerald-900/80 transition-colors duration-200 hover:border-green-200 dark:hover:border-emerald-700/80"
+                  style={{
+                    "--enter-y": "14px",
+                    "--enter-duration": "0.35s",
+                    animationDelay: `${Math.min(i * 50, 200)}ms`,
+                  } as CSSProperties}
                 >
                   <div className="p-5 sm:p-7">
                     {/* Identity */}
@@ -660,9 +649,9 @@ export default function AdminPage() {
                     >
                       {[
                         { label: "Overall Experience", value: t.overallRating },
-                        { label: "Professionalism", value: t.professionalismRating },
-                        { label: "Work Quality", value: t.qualityRating },
-                        { label: "Communication", value: t.communicationRating },
+                        { label: "Professionalism", value: t.professionalismRating ?? 0 },
+                        { label: "Work Quality", value: t.qualityRating ?? 0 },
+                        { label: "Communication", value: t.communicationRating ?? 0 },
                       ].map((r) => (
                         <div key={r.label} className="min-w-0">
                           <span className="block min-h-8 text-[10px] sm:text-[11px] font-mono text-muted uppercase tracking-wider leading-snug">
@@ -825,7 +814,7 @@ export default function AdminPage() {
                     </div>
                   )}
                   </div>
-                </motion.article>
+                </article>
               );
             })}
           </div>

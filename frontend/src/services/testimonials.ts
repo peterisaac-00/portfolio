@@ -29,9 +29,11 @@ export interface Testimonial {
       (index.html CSP only allows img-src 'self' data:). */
   avatar: string;
   overallRating: number;
-  professionalismRating: number;
-  qualityRating: number;
-  communicationRating: number;
+  /* Category ratings are private (admin-only) and intentionally not
+     returned by the public /approved endpoint. */
+  professionalismRating?: number;
+  qualityRating?: number;
+  communicationRating?: number;
   recommend: boolean;
   message: string;
   status: TestimonialStatus;
@@ -160,12 +162,12 @@ export function deleteTestimonial(id: string): Promise<{ ok: boolean; id: string
 }
 
 /** Public read — only approved testimonials. Used by the
-    main site's Testimonials section. Never serve a cached copy
-    so a freshly approved testimonial appears immediately. */
+    main site's Testimonials section. The API marks responses
+    cacheable at the CDN edge for a short window (with
+    stale-while-revalidate), so the browser uses its normal
+    HTTP cache instead of forcing a fresh origin round-trip. */
 export function fetchApprovedTestimonials(): Promise<Testimonial[]> {
-  return request<Testimonial[]>("/api/testimonials/approved", {
-    cache: "no-store",
-  });
+  return request<Testimonial[]>("/api/testimonials/approved");
 }
 
 /* ── Admin session ── */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   fetchApprovedTestimonials,
   getApprovedTestimonials,
@@ -29,9 +29,6 @@ export interface ClientTestimonial {
   /** Company / role, e.g. "Product Manager, TechFlow". */
   company: string;
   overall: number;
-  professionalism: number;
-  quality: number;
-  communication: number;
   recommend: boolean;
   message: string;
 }
@@ -43,9 +40,6 @@ function toClientTestimonial(t: Testimonial): ClientTestimonial {
     name: t.name,
     company: t.company ?? "",
     overall: t.overallRating,
-    professionalism: t.professionalismRating,
-    quality: t.qualityRating,
-    communication: t.communicationRating,
     recommend: t.recommend,
     message: t.message,
   };
@@ -164,6 +158,34 @@ function TestimonialCarousel({
   const active = testimonials[activeIndex];
   if (!active) return null;
 
+  const selectOffset = (offset: number, focus = false) => {
+    const nextIndex =
+      (activeIndex + offset + testimonials.length) % testimonials.length;
+    onSelect(testimonials[nextIndex].id);
+    if (focus) {
+      const buttons = document.querySelectorAll<HTMLButtonElement>(
+        '[data-testimonial-dot="true"]'
+      );
+      buttons[nextIndex]?.focus();
+    }
+  };
+
+  const onDotKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      event.preventDefault();
+      selectOffset(1, true);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      event.preventDefault();
+      selectOffset(-1, true);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      selectOffset(-activeIndex, true);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      selectOffset(testimonials.length - 1 - activeIndex, true);
+    }
+  };
+
   return (
     <div className="w-full">
       <div className="relative w-full pb-3">
@@ -212,11 +234,13 @@ function TestimonialCarousel({
               <button
                 key={testimonial.id}
                 type="button"
+                data-testimonial-dot="true"
                 aria-label={`Show feedback ${index + 1} of ${testimonials.length}`}
                 aria-pressed={isActive}
                 aria-controls="testimonial-active-slide"
                 onClick={() => onSelect(testimonial.id)}
-                className="grid min-h-11 min-w-11 place-items-center rounded-full"
+                onKeyDown={onDotKeyDown}
+                className="grid min-h-11 min-w-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
               >
                 <span
                   aria-hidden="true"
@@ -238,6 +262,11 @@ function TestimonialCarousel({
   );
 }
 
+/* Background refreshes (window focus / tab visibility / bfcache) are
+   throttled so rapid tab switching does not hammer the API. The CDN
+   edge caches approved responses for 60s anyway. */
+const BACKGROUND_REFRESH_MS = 2 * 60 * 1000;
+
 export default function Testimonials() {
   const [loadState, setLoadState] = useState<
     "loading" | "success" | "empty" | "error"
@@ -247,6 +276,7 @@ export default function Testimonials() {
     null
   );
   const [retryAttempt, setRetryAttempt] = useState(0);
+  const lastLoadedAtRef = useRef(0);
   const foundActiveIndex = testimonials.findIndex(
     (testimonial) => testimonial.id === activeTestimonialId
   );
@@ -259,6 +289,7 @@ export default function Testimonials() {
     loadApprovedTestimonials()
       .then((result) => {
         if (cancelled) return;
+        lastLoadedAtRef.current = Date.now();
         setTestimonials(result);
         setActiveTestimonialId(result[0]?.id ?? null);
         setLoadState(result.length > 0 ? "success" : "empty");
@@ -279,12 +310,19 @@ export default function Testimonials() {
     let cancelled = false;
     let inFlight = false;
 
-    const refresh = () => {
+    const refresh = (force = false) => {
       if (inFlight || document.visibilityState !== "visible") return;
+      if (
+        !force &&
+        Date.now() - lastLoadedAtRef.current < BACKGROUND_REFRESH_MS
+      ) {
+        return;
+      }
       inFlight = true;
       loadApprovedTestimonials()
         .then((result) => {
           if (cancelled) return;
+          lastLoadedAtRef.current = Date.now();
           setTestimonials(result);
           setActiveTestimonialId((current) =>
             current && result.some((item) => item.id === current)
@@ -305,16 +343,17 @@ export default function Testimonials() {
       if (document.visibilityState === "visible") refresh();
     };
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) refresh();
+      if (event.persisted) refresh(true);
     };
+    const onFocus = () => refresh();
 
-    window.addEventListener("focus", refresh);
+    window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pageshow", onPageShow);
 
     return () => {
       cancelled = true;
-      window.removeEventListener("focus", refresh);
+      window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pageshow", onPageShow);
     };

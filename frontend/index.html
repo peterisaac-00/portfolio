@@ -3,25 +3,86 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
-    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=()" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' http://localhost:8400; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://images.unsplash.com; connect-src 'self' http://localhost:8400; frame-src 'self' https://github.com https://linkedin.com https://x.com; object-src 'none'; base-uri 'self'; form-action 'self';" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#030712" media="(prefers-color-scheme: dark)" />
     <title>Peter Isaac | Backend Developer</title>
     <meta
       name="description"
       content="Peter Isaac is a backend developer focused on reliable, maintainable software and backend systems."
     />
+    <meta name="author" content="Peter Isaac" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://www.peterisaac.me/" />
+
+    <!-- Open Graph / social sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Peter Isaac" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://www.peterisaac.me/" />
     <meta property="og:title" content="Peter Isaac | Backend Developer" />
     <meta
       property="og:description"
       content="Peter Isaac is a backend developer focused on reliable, maintainable software and backend systems."
     />
-    <meta property="og:type" content="website" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <meta property="og:image" content="https://www.peterisaac.me/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Peter Isaac — Backend Developer. Reliable, maintainable backend systems. www.peterisaac.me"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Peter Isaac | Backend Developer" />
+    <meta
+      name="twitter:description"
+      content="Peter Isaac is a backend developer focused on reliable, maintainable software and backend systems."
+    />
+    <meta name="twitter:image" content="https://www.peterisaac.me/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="Peter Isaac — Backend Developer. Reliable, maintainable backend systems. www.peterisaac.me"
+    />
+
+    <!-- Icons / manifest -->
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="llms.txt" />
+
+    <!-- Critical fonts are self-hosted: preload the two used above the fold. -->
+    <link
+      rel="preload"
+      href="/fonts/manrope-latin-var.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex-mono-latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <!-- No-JS fallback: reveal sections whose scroll-triggered entrance
+         animations start hidden once hydrated (the hero uses CSS keyframes
+         and is already visible without JavaScript). -->
+    <noscript>
+      <style>
+        .reveal,
+        [style*="opacity:0"],
+        [style*="opacity: 0"] {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      </style>
+    </noscript>
+
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Peter Isaac","url":"https://www.peterisaac.me/","image":"https://www.peterisaac.me/og-image.png","jobTitle":"Backend Developer","description":"Peter Isaac is a backend developer focused on reliable, maintainable software and backend systems.","knowsAbout":["Backend Development","Node.js","Python","PostgreSQL","Redis","Docker"],"sameAs":["https://github.com/peterisaac-00","https://www.linkedin.com/in/peter-isaac-138623332/","https://x.com/peterisaac_0"]}</script>
   </head>
   <body>
     <div id="root"></div>
