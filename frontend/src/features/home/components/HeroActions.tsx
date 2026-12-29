@@ -163,6 +163,31 @@ export default function HeroActions() {
                     .
                   </p>
                 </iframe>
+                <div className="resume-viewer__fallback">
+                  <p>
+                    PDF preview isn't available in this browser. Open or
+                    download the CV instead.
+                  </p>
+                  <div className="resume-viewer__fallback-actions">
+                    <a
+                      className="resume-download"
+                      href={RESUME_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalIcon />
+                      Open CV
+                    </a>
+                    <a
+                      className="resume-download"
+                      href={RESUME_URL}
+                      download={RESUME_FILENAME}
+                    >
+                      <DownloadIcon />
+                      Download
+                    </a>
+                  </div>
+                </div>
               </div>
             </section>
           </div>,

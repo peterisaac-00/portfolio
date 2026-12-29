@@ -155,6 +155,10 @@
   background: #ffffff;
 }
 
+.resume-viewer__fallback {
+  display: none;
+}
+
 @media (max-width: 480px) {
   .resume-backdrop {
     padding:
@@ -190,6 +194,34 @@
   .resume-toolbar__controls {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 767px) {
+  .resume-viewer__frame {
+    display: none;
+  }
+
+  .resume-viewer__fallback {
+    display: grid;
+    flex: 1;
+    place-content: center;
+    justify-items: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .resume-viewer__fallback p {
+    max-width: 28rem;
+    margin: 0;
+  }
+
+  .resume-viewer__fallback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
   }
 }
 
