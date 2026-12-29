@@ -228,6 +228,12 @@
 
   .resume-viewer {
     flex: 1 1 auto;
+    scrollbar-gutter: auto;
+    scrollbar-width: none;
+  }
+
+  .resume-viewer::-webkit-scrollbar {
+    display: none;
   }
 
   .hero-actions__link {
