@@ -1417,8 +1417,52 @@ function Contact() {
    can render the exact same footer.)
    ──────────────────────────────────────────── */
 export default function HomePage() {
+  const [showCvLinkNotice, setShowCvLinkNotice] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("from") === "cv") {
+      setShowCvLinkNotice(true);
+      params.delete("from");
+
+      const nextUrl =
+        window.location.pathname +
+        (params.toString() ? `?${params.toString()}` : "") +
+        window.location.hash;
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+  }, []);
+
   return (
     <>
+      {showCvLinkNotice ? (
+        <div
+          role="status"
+          className="fixed left-1/2 top-20 z-[70] flex w-[calc(100%-32px)] max-w-lg -translate-x-1/2 items-center gap-3 rounded-xl border border-green-700/20 bg-white px-4 py-3 text-sm font-medium text-gray-900 shadow-lg dark:border-green-400/20 dark:bg-gray-950 dark:text-gray-100"
+        >
+          <span className="flex-1">
+            You are already on Peter Isaac's portfolio website.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowCvLinkNotice(false)}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-green-50 hover:text-green-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 dark:text-gray-300 dark:hover:bg-green-900/30 dark:hover:text-green-200"
+            aria-label="Dismiss message"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="size-4"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-green-800 focus:px-4 focus:py-3 focus:font-semibold focus:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-300"
