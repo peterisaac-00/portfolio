@@ -169,14 +169,6 @@ export default function HeroActions() {
                   <a
                     className="resume-download"
                     href={RESUME_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open full CV
-                  </a>
-                  <a
-                    className="resume-download"
-                    href={RESUME_URL}
                     download={RESUME_FILENAME}
                   >
                     <DownloadIcon />
