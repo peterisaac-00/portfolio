@@ -13,13 +13,52 @@ import "./HeroActions.css";
 
 const RESUME_URL = "/Peter_Isaac_CV.pdf";
 const RESUME_FILENAME = "Peter_Isaac_CV.pdf";
-const ResumePdfViewer = lazy(() => import("./ResumePdfViewer"));
+const loadResumePdfViewer = () => import("./ResumePdfViewer");
+const ResumePdfViewer = lazy(loadResumePdfViewer);
 
 export default function HeroActions() {
   const [isOpen, setIsOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let cancelled = false;
+    let idleCallbackId: number | undefined;
+    let timeoutId: number | undefined;
+
+    const warmResumeViewer = () => {
+      if (cancelled) return;
+      void loadResumePdfViewer()
+        .then((viewer) => viewer.preloadResumePdfWorker())
+        .catch(() => {
+          // The modal's normal lazy load reports failures when the viewer opens.
+        });
+    };
+
+    if (idleWindow.requestIdleCallback) {
+      idleCallbackId = idleWindow.requestIdleCallback(warmResumeViewer, {
+        timeout: 3000,
+      });
+    } else {
+      timeoutId = window.setTimeout(warmResumeViewer, 1800);
+    }
+
+    return () => {
+      cancelled = true;
+      if (idleCallbackId !== undefined && idleWindow.cancelIdleCallback) {
+        idleWindow.cancelIdleCallback(idleCallbackId);
+      }
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, []);
 
   const closeResume = useCallback(() => setIsOpen(false), []);
   const openResume = useCallback(() => setIsOpen(true), []);

@@ -3,10 +3,23 @@ import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+const workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url
 ).toString();
+pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+
+export function preloadResumePdfWorker() {
+  if (pdfjs.GlobalWorkerOptions.workerPort) return;
+
+  try {
+    pdfjs.GlobalWorkerOptions.workerPort = new Worker(workerSrc, {
+      type: "module",
+    });
+  } catch {
+    // PDF.js will create its normal worker when the CV is opened.
+  }
+}
 
 type Viewport = {
   width: number;
@@ -41,7 +54,7 @@ export default function ResumePdfViewer({ file }: { file: string }) {
 
     const updateViewport = () => {
       const width = Math.floor(pageContainer.clientWidth);
-      const devicePixelRatio = window.devicePixelRatio || 1;
+      const devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
       setViewport((current) =>
         current.width === width && current.devicePixelRatio === devicePixelRatio
           ? current
