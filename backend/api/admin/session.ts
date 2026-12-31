@@ -8,6 +8,7 @@ import {
   clearSessionCookie,
   isAdminRequest,
   methodNotAllowed,
+  setNoStore,
 } from "../../server/auth.js";
 
 export default async function handler(
@@ -15,6 +16,7 @@ export default async function handler(
   res: VercelResponse
 ): Promise<void> {
   try {
+    setNoStore(res);
     if (req.method === "GET") {
       if (isAdminRequest(req)) {
         res.status(200).json({ authenticated: true });

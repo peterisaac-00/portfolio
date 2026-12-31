@@ -14,6 +14,7 @@ import {
   isAdminRequest,
   methodNotAllowed,
   parseJsonBody,
+  setNoStore,
   unauthorized,
 } from "../../server/auth.js";
 import { validateNewTestimonial } from "../../server/validation.js";
@@ -23,6 +24,7 @@ export default async function handler(
   res: VercelResponse
 ): Promise<void> {
   try {
+    setNoStore(res);
     if (req.method === "GET") {
       if (!isAdminRequest(req)) {
         unauthorized(res);
@@ -34,7 +36,18 @@ export default async function handler(
     }
 
     if (req.method === "POST") {
-      // Durable per-IP throttle shared across all Vercel instances.
+      const parsed = parseJsonBody(req);
+      if (!parsed.ok) {
+        res.status(400).json({ error: parsed.error });
+        return;
+      }
+      const result = validateNewTestimonial(parsed.value);
+      if (result.ok === false) {
+        res.status(400).json({ error: result.error });
+        return;
+      }
+      // Durable per-IP throttle shared across all Vercel instances. Applied
+      // after validation so malformed/tiny forms do not burn the hourly quota.
       const ip = getClientIp(req);
       const rateKey = createHash("sha256")
         .update("testimonial:" + ip)
@@ -45,11 +58,6 @@ export default async function handler(
         res
           .status(429)
           .json({ error: "Too many submissions. Please try again later." });
-        return;
-      }
-      const result = validateNewTestimonial(parseJsonBody(req));
-      if (result.ok === false) {
-        res.status(400).json({ error: result.error });
         return;
       }
       if (await hasRecentDuplicateTestimonial(result.value)) {

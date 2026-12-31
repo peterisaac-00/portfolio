@@ -20,5 +20,12 @@ export default defineConfig({
     outDir: path.resolve(__dirname, "../dist"),
     emptyOutDir: true,
     sourcemap: false,
+    rollupOptions: {
+      input: {
+        main: path.resolve(frontendRoot, "index.html"),
+        admin: path.resolve(frontendRoot, "admin.html"),
+        feedback: path.resolve(frontendRoot, "feedback.html"),
+      },
+    },
   },
 });

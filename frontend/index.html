@@ -68,9 +68,9 @@
       crossorigin
     />
 
-    <!-- No-JS fallback: reveal sections whose scroll-triggered entrance
-         animations start hidden once hydrated (the hero uses CSS keyframes
-         and is already visible without JavaScript). -->
+    <!-- Defensive no-JS fallback: reveal content is visible by default in
+         SSR and without JavaScript; this guarantees it stays visible if an
+         inline style would otherwise hide it. -->
     <noscript>
       <style>
         .reveal,

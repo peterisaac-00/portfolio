@@ -7,6 +7,7 @@ import { deleteTestimonial } from "../../server/database.js";
 import {
   isAdminRequest,
   methodNotAllowed,
+  setNoStore,
   unauthorized,
 } from "../../server/auth.js";
 
@@ -15,6 +16,7 @@ export default async function handler(
   res: VercelResponse
 ): Promise<void> {
   try {
+    setNoStore(res);
     if (req.method !== "DELETE") {
       methodNotAllowed(res, ["DELETE"]);
       return;

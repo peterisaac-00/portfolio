@@ -7,11 +7,10 @@
      carrying an expiry, stored in an HttpOnly, Secure (in
      production), SameSite=Strict cookie. Nothing readable
      by JS, no admin logic in the browser.
-   - Login attempts are rate-limited per IP (in-memory).
-     NOTE: serverless instances each hold their own map, so
-     this blunts casual brute-forcing but is not a global
-     counter. For stronger guarantees under load, move this
-     to Vercel KV / Upstash Redis later.
+   - Login attempts are rate-limited per IP: checkRateLimit
+     is the fast per-instance fallback, and the login route
+     also records attempts in the durable Postgres counter
+     (admin_login_limits) shared across serverless instances.
    ──────────────────────────────────────────── */
 
 import {
@@ -163,6 +162,11 @@ export function checkRateLimit(
 }
 
 export function getClientIp(req: VercelRequest): string {
+  // Prefer the platform-set single-value header when available.
+  const realIp = req.headers["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim().length > 0) {
+    return realIp.trim();
+  }
   const forwarded = req.headers["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.length > 0) {
     const first = forwarded.split(",")[0].trim();
@@ -177,16 +181,45 @@ export function getClientIp(req: VercelRequest): string {
 
 /* ── Small shared HTTP helpers ── */
 
-export function parseJsonBody(req: VercelRequest): unknown {
-  const body = req.body;
+export type ParsedJsonBody =
+  | { ok: true; value: unknown }
+  | { ok: false; error: string };
+
+/* Safe JSON body reader. Vercel's body parser can throw on malformed JSON
+   when `req.body` is read; returning a result lets handlers answer 400
+   instead of bubbling into the generic 500 branch. */
+export function parseJsonBody(req: VercelRequest): ParsedJsonBody {
+  let body: unknown;
+  try {
+    body = req.body;
+  } catch {
+    return { ok: false, error: "Invalid JSON body." };
+  }
   if (typeof body === "string") {
+    if (body.trim().length === 0) {
+      return { ok: false, error: "Invalid JSON body." };
+    }
     try {
-      return JSON.parse(body) as unknown;
+      return { ok: true, value: JSON.parse(body) as unknown };
     } catch {
-      return undefined;
+      return { ok: false, error: "Invalid JSON body." };
     }
   }
-  return body as unknown;
+  if (Buffer.isBuffer(body)) {
+    try {
+      return { ok: true, value: JSON.parse(body.toString("utf8")) as unknown };
+    } catch {
+      return { ok: false, error: "Invalid JSON body." };
+    }
+  }
+  return { ok: true, value: body as unknown };
+}
+
+/* Authenticated / session responses must never be reused by a browser or
+   shared cache, including their 401/405/500 variants. */
+export function setNoStore(res: VercelResponse): void {
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("Vary", "Cookie");
 }
 
 export function methodNotAllowed(
@@ -200,5 +233,6 @@ export function methodNotAllowed(
 }
 
 export function unauthorized(res: VercelResponse): void {
+  setNoStore(res);
   res.status(401).json({ error: "Not authorized." });
 }

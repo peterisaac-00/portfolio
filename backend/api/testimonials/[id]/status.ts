@@ -7,6 +7,7 @@ import {
   isAdminRequest,
   methodNotAllowed,
   parseJsonBody,
+  setNoStore,
   unauthorized,
 } from "../../../server/auth.js";
 import { validateStatus } from "../../../server/validation.js";
@@ -20,6 +21,7 @@ export default async function handler(
   res: VercelResponse
 ): Promise<void> {
   try {
+    setNoStore(res);
     if (req.method !== "PATCH") {
       methodNotAllowed(res, ["PATCH"]);
       return;
@@ -33,8 +35,12 @@ export default async function handler(
       res.status(400).json({ error: "Invalid testimonial id." });
       return;
     }
-    const body = parseJsonBody(req);
-    const status = isRecord(body) ? body.status : undefined;
+    const parsed = parseJsonBody(req);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const status = isRecord(parsed.value) ? parsed.value.status : undefined;
     if (!validateStatus(status)) {
       res
         .status(400)

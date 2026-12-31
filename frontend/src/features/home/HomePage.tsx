@@ -1189,7 +1189,63 @@ function Projects() {
           </div>
 
           <div className="grid sm:grid-cols-2 gap-5">
-            {projects.map((p, i) => (
+            {projects.map((p, i) => {
+              const locked = i > 0;
+              const cardBody = (
+                <>
+                  {/* The image is the card's left visual panel, not a second card inside it. */}
+                  <div
+                    aria-hidden="true"
+                    className={
+                      locked
+                        ? "relative w-[34%] min-w-[116px] flex-shrink-0 self-stretch overflow-hidden bg-emerald-950/[0.07] sm:w-[42%]"
+                        : "relative h-[190px] w-full min-w-0 flex-shrink-0 overflow-hidden bg-emerald-950/[0.07] sm:h-auto sm:w-[42%] sm:min-w-[116px] sm:self-stretch"
+                    }
+                  >
+                    {!locked && (
+                      <ProjectPicture
+                        image={p.image}
+                        alt=""
+                        sizes="(max-width: 640px) 100vw, 430px"
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+
+                  {/* Text content */}
+                  <div
+                    className={
+                      locked
+                        ? "flex min-w-0 flex-1 flex-col p-5 sm:p-6"
+                        : "flex min-w-0 flex-1 flex-col p-5 pt-11 sm:p-6"
+                    }
+                  >
+                    {/* Status dot + name */}
+                    <div className="mb-2">
+                      <h3 className="text-lg font-bold text-emerald-800 dark:text-green-300">
+                        {p.name}
+                      </h3>
+                    </div>
+
+                    <p className="mb-4 text-sm leading-relaxed text-slate-700 line-clamp-3 dark:text-gray-300">
+                      {p.desc}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {p.tech.map((t) => (
+                        <span
+                          key={t}
+                          className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50/90 dark:bg-green-900/40 text-emerald-800 dark:text-green-300/80 border border-emerald-200 dark:border-green-800/30 font-mono"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              );
+
+              return (
                 <article
                   key={p.name}
                   data-visible={visible}
@@ -1198,129 +1254,65 @@ function Projects() {
                     transitionDelay: reducedMotion ? "0ms" : `${i * 120}ms`,
                   } as CSSProperties}
                   className={
-                    i > 0
+                    locked
                       ? "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-default pointer-events-none select-none"
                       : "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-pointer"
                   }
-                  onClick={i === 0 ? () => setSelected(p) : undefined}
-                  onKeyDown={
-                    i === 0
-                      ? (event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            setSelected(p);
-                          }
-                        }
-                      : undefined
-                  }
-                  role={i === 0 ? "button" : undefined}
-                  aria-haspopup={i === 0 ? "dialog" : undefined}
-                  aria-label={i === 0 ? `${p.name} — view project details` : undefined}
-                  aria-disabled={i > 0 || undefined}
-                  tabIndex={i > 0 ? -1 : 0}
                 >
-                  <div
-                    className={
-                      i === 0
-                        ? "flex min-h-[220px] flex-col gap-0 sm:flex-row"
-                        : "flex min-h-[220px] gap-0"
-                    }
-                    aria-hidden={i > 0 ? true : undefined}
-                    style={
-                      i > 0
-                        ? {
-                            filter: "blur(var(--lock-blur, 2.5px))",
-                            opacity: "var(--lock-opacity, 0.75)",
-                            userSelect: "none",
-                            pointerEvents: "none",
-                          }
-                        : undefined
-                    }
-                  >
-                   {/* The image is the card's left visual panel, not a second card inside it. */}
+                  {locked ? (
                     <div
                       aria-hidden="true"
-                      className={
-                        i === 0
-                          ? "relative h-[190px] w-full min-w-0 flex-shrink-0 overflow-hidden bg-emerald-950/[0.07] sm:h-auto sm:w-[42%] sm:min-w-[116px] sm:self-stretch"
-                          : "relative w-[34%] min-w-[116px] flex-shrink-0 self-stretch overflow-hidden bg-emerald-950/[0.07] sm:w-[42%]"
-                      }
+                      className="flex min-h-[220px] gap-0"
+                      style={{
+                        filter: "blur(var(--lock-blur, 2.5px))",
+                        opacity: "var(--lock-opacity, 0.75)",
+                        userSelect: "none",
+                        pointerEvents: "none",
+                      }}
                     >
-                      {i === 0 && (
-                        <ProjectPicture
-                          image={p.image}
-                          alt=""
-                          sizes="(max-width: 640px) 100vw, 430px"
-                          className="h-full w-full object-cover"
-                        />
-                      )}
+                      {cardBody}
                     </div>
-
-                    {/* Text content */}
-                    <div
-                      className={
-                        i === 0
-                          ? "flex min-w-0 flex-1 flex-col p-5 pt-11 sm:p-6"
-                          : "flex min-w-0 flex-1 flex-col p-5 sm:p-6"
-                      }
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSelected(p)}
+                      aria-haspopup="dialog"
+                      aria-label={`${p.name} — view project details`}
+                      className="flex min-h-[220px] w-full appearance-none flex-col gap-0 border-0 bg-transparent p-0 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-600 dark:focus-visible:outline-green-400 sm:flex-row"
                     >
-                     {/* Status dot + name */}
-                     <div className="mb-2">
-                       <h3 className="text-lg font-bold text-emerald-800 dark:text-green-300">
-                         {p.name}
-                       </h3>
-                     </div>
+                      {cardBody}
 
-                     <p className="mb-4 text-sm leading-relaxed text-slate-700 line-clamp-3 dark:text-gray-300">
-                       {p.desc}
-                     </p>
+                      {/* On phones the image leads the card and dissolves downward;
+                          from tablet width upward it returns to a left-to-right
+                          hand-off. In both cases the preview is what spills into
+                          the content, never the other way around. */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-0 top-[190px] z-[1] h-14 w-full bg-gradient-to-b from-white/90 via-white/35 to-transparent dark:from-emerald-50/20 dark:via-emerald-50/[0.07] sm:inset-y-0 sm:left-[42%] sm:top-auto sm:h-auto sm:w-14 sm:bg-gradient-to-r"
+                      />
 
-                     <div className="flex flex-wrap gap-1.5">
-                       {p.tech.map((t) => (
-                         <span
-                           key={t}
-                           className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50/90 dark:bg-green-900/40 text-emerald-800 dark:text-green-300/80 border border-emerald-200 dark:border-green-800/30 font-mono"
-                         >
-                           {t}
-                         </span>
-                       ))}
-                     </div>
-                   </div>
-                 </div>
-
-                 {/* On phones the image leads the card and dissolves downward;
-                     from tablet width upward it returns to a left-to-right
-                     hand-off. In both cases the preview is what spills into
-                     the content, never the other way around. */}
-                 {i === 0 && (
-                   <div
-                     aria-hidden="true"
-                     className="pointer-events-none absolute left-0 top-[190px] z-[1] h-14 w-full bg-gradient-to-b from-white/90 via-white/35 to-transparent dark:from-emerald-50/20 dark:via-emerald-50/[0.07] sm:inset-y-0 sm:left-[42%] sm:top-auto sm:h-auto sm:w-14 sm:bg-gradient-to-r"
-                   />
-                 )}
-
-                   {i === 0 && (
-                     <span
-                       aria-hidden="true"
-                       className="absolute bottom-4 right-4 z-10 grid h-[38px] w-[38px] place-items-center rounded-full border border-emerald-900/15 bg-emerald-950/[0.06] text-emerald-800/75 opacity-0 group-hover:opacity-90 dark:border-green-400/15 dark:bg-white/[0.06] dark:text-green-200/80"
-                     >
-                       <svg
-                         className="h-4 w-4"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         strokeWidth="2"
-                         strokeLinecap="round"
-                         strokeLinejoin="round"
-                       >
-                         <path d="M7 17L17 7" />
-                         <path d="M8 7h9v9" />
-                       </svg>
-                     </span>
-                   )}
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-4 right-4 z-10 grid h-[38px] w-[38px] place-items-center rounded-full border border-emerald-900/15 bg-emerald-950/[0.06] text-emerald-800/75 opacity-0 group-hover:opacity-90 dark:border-green-400/15 dark:bg-white/[0.06] dark:text-green-200/80"
+                      >
+                        <svg
+                          className="h-4 w-4"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M7 17L17 7" />
+                          <path d="M8 7h9v9" />
+                        </svg>
+                      </span>
+                    </button>
+                  )}
 
                   {/* Keep future projects visibly locked until their details are ready. */}
-                  {i > 0 && (
+                  {locked && (
                     <div
                       className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl pointer-events-none"
                       style={{
@@ -1342,7 +1334,8 @@ function Projects() {
                     </div>
                   )}
                 </article>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -1421,17 +1414,19 @@ export default function HomePage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("from") !== "cv") return;
 
-    if (params.get("from") === "cv") {
-      setShowCvLinkNotice(true);
-      params.delete("from");
+    params.delete("from");
+    const nextUrl =
+      window.location.pathname +
+      (params.toString() ? `?${params.toString()}` : "") +
+      window.location.hash;
+    window.history.replaceState(window.history.state, "", nextUrl);
 
-      const nextUrl =
-        window.location.pathname +
-        (params.toString() ? `?${params.toString()}` : "") +
-        window.location.hash;
-      window.history.replaceState(window.history.state, "", nextUrl);
-    }
+    // Defer the state update out of the effect body to avoid a cascading
+    // render while still surfacing the notice on the next frame.
+    const frame = window.requestAnimationFrame(() => setShowCvLinkNotice(true));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   return (

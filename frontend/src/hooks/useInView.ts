@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 type InViewOptions = {
   /** Stop observing after the element has entered the viewport once. */
@@ -10,22 +10,25 @@ type InViewOptions = {
 };
 
 /* Lightweight replacement for Framer's `useInView`: one
-   IntersectionObserver per observed element, SSR-safe (starts false so the
-   prerendered markup and first client render match), and disconnected as
-   soon as the element has been seen when `once` is set. */
+   IntersectionObserver per observed element, SSR-safe.
+
+   It starts `true` so prerendered markup is visible before hydration and the
+   page never depends on JS to show its content. Once mounted, elements that
+   are still off-screen are hidden and animate in when scrolled into view;
+   elements already on screen stay visible without a flash. */
 export function useInView<T extends Element>(
   ref: RefObject<T | null>,
   { once = false, margin = "0px", amount = 0.2 }: InViewOptions = {}
 ): boolean {
-  const [inView, setInView] = useState(false);
+  const [inView, setInView] = useState(true);
+  const enteredRef = useRef(false);
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
 
     if (typeof IntersectionObserver === "undefined") {
-      const timer = window.setTimeout(() => setInView(true), 0);
-      return () => window.clearTimeout(timer);
+      return;
     }
 
     const observer = new IntersectionObserver(
@@ -33,11 +36,30 @@ export function useInView<T extends Element>(
         const entry = entries[0];
         if (!entry) return;
         if (entry.isIntersecting) {
+          enteredRef.current = true;
           setInView(true);
           if (once) observer.disconnect();
-        } else if (!once) {
-          setInView(false);
+          return;
         }
+        if (once) {
+          if (enteredRef.current) return;
+          // With a negative rootMargin an element can be slightly on-screen
+          // while not yet "intersecting"; never hide something the visitor
+          // can already see.
+          const rect = entry.boundingClientRect;
+          const viewportHeight =
+            window.innerHeight || document.documentElement.clientHeight;
+          const viewportWidth =
+            window.innerWidth || document.documentElement.clientWidth;
+          const onScreen =
+            rect.bottom > 0 &&
+            rect.top < viewportHeight &&
+            rect.right > 0 &&
+            rect.left < viewportWidth;
+          if (!onScreen) setInView(false);
+          return;
+        }
+        setInView(false);
       },
       { rootMargin: margin, threshold: amount }
     );

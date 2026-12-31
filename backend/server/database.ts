@@ -66,6 +66,12 @@ CREATE TABLE IF NOT EXISTS testimonial_submission_limits (
   attempt_count INTEGER NOT NULL CHECK (attempt_count >= 0),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS admin_login_limits (
+  rate_key TEXT PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL,
+  attempt_count INTEGER NOT NULL CHECK (attempt_count >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 declare global {
@@ -214,6 +220,46 @@ export async function consumeSubmissionRateLimit(
          WHEN testimonial_submission_limits.window_started_at <= now() - ($2 * interval '1 second')
            THEN now()
          ELSE testimonial_submission_limits.window_started_at
+       END,
+       updated_at = now()
+     RETURNING attempt_count,
+       GREATEST(
+         0,
+         CEIL(EXTRACT(EPOCH FROM (window_started_at + ($2 * interval '1 second') - now())))
+       )::INTEGER AS retry_after_sec`,
+    [rateKey, windowSeconds]
+  );
+  const row = result.rows[0] as {
+    attempt_count: number;
+    retry_after_sec: number;
+  };
+  return {
+    allowed: Number(row.attempt_count) <= maxAttempts,
+    retryAfterSec: Number(row.retry_after_sec),
+  };
+}
+
+/* Durable admin-login throttle shared across all serverless instances. */
+export async function consumeLoginRateLimit(
+  rateKey: string,
+  maxAttempts: number,
+  windowSeconds: number
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  await ensureSchema();
+  const result = await getPool().query(
+    `INSERT INTO admin_login_limits
+       (rate_key, window_started_at, attempt_count)
+     VALUES ($1, now(), 1)
+     ON CONFLICT (rate_key) DO UPDATE SET
+       attempt_count = CASE
+         WHEN admin_login_limits.window_started_at <= now() - ($2 * interval '1 second')
+           THEN 1
+         ELSE admin_login_limits.attempt_count + 1
+       END,
+       window_started_at = CASE
+         WHEN admin_login_limits.window_started_at <= now() - ($2 * interval '1 second')
+           THEN now()
+         ELSE admin_login_limits.window_started_at
        END,
        updated_at = now()
      RETURNING attempt_count,
