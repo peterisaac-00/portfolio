@@ -302,6 +302,19 @@ section[id] {
   transform: translate3d(0, 0, 0);
 }
 
+/* Stat cards also transition border color on hover (300ms, no delay). */
+.reveal.stat-card {
+  transition-property: opacity, transform, border-color;
+  transition-duration:
+    var(--reveal-duration, 0.7s),
+    var(--reveal-duration, 0.7s),
+    300ms;
+  transition-delay:
+    var(--reveal-delay, 0ms),
+    var(--reveal-delay, 0ms),
+    0ms;
+}
+
 .enter-up {
   animation: enter-up var(--enter-duration, 0.4s) ease-out
     var(--enter-delay, 0ms) both;
@@ -406,7 +419,8 @@ section[id] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal {
+  .reveal,
+  .reveal.stat-card {
     opacity: 1;
     transform: none;
     transition: none;

@@ -588,12 +588,6 @@ function About() {
             <p>
               If your product has reached the point where “it works” isn’t enough anymore, that’s where I come in.
             </p>
-            <div className="pt-4 flex flex-wrap gap-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-green-700 dark:text-green-400 bg-green-50 dark:bg-gray-900 px-3 py-1.5 rounded-full border border-green-100 dark:border-green-900">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400" />
-                Egypt
-              </span>
-            </div>
           </div>
 
           {/* Stats cards */}
@@ -601,13 +595,13 @@ function About() {
             {stats.map((s, i) => (
                 <div
                   key={s.label}
-                  className="reveal reveal-x p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-green-900"
+                  className="reveal reveal-x stat-card p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50"
                   data-visible={visible}
                   style={{
                     "--reveal-x": "-60px",
                     "--reveal-duration": "0.5s",
                     "--reveal-ease": "ease-out",
-                    transitionDelay: reducedMotion ? "0ms" : `${i * 150}ms`,
+                    "--reveal-delay": reducedMotion ? "0ms" : `${i * 150}ms`,
                   } as CSSProperties}
                 >
                   <div className="text-3xl font-extrabold text-green-700 dark:text-green-400">
