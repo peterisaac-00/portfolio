@@ -78,6 +78,34 @@ declare global {
   var __portfolioPgPool: Pool | undefined;
 }
 
+/* Opportunistically prune old rate-limit rows (at most once per hour per
+   instance) so the durable limit tables cannot grow without bound. Windows
+   are at most one hour, so rows untouched for a day are safe to remove. */
+const RATE_LIMIT_PRUNE_INTERVAL_MS = 60 * 60 * 1000;
+const RATE_LIMIT_ROW_TTL_HOURS = 24;
+let nextRateLimitPruneAt = 0;
+
+async function pruneExpiredRateLimitRows(): Promise<void> {
+  const now = Date.now();
+  if (now < nextRateLimitPruneAt) return;
+  nextRateLimitPruneAt = now + RATE_LIMIT_PRUNE_INTERVAL_MS;
+  try {
+    await getPool().query(
+      `DELETE FROM testimonial_submission_limits
+        WHERE updated_at < now() - ($1 * interval '1 hour')`,
+      [RATE_LIMIT_ROW_TTL_HOURS]
+    );
+    await getPool().query(
+      `DELETE FROM admin_login_limits
+        WHERE updated_at < now() - ($1 * interval '1 hour')`,
+      [RATE_LIMIT_ROW_TTL_HOURS]
+    );
+  } catch (err) {
+    nextRateLimitPruneAt = 0;
+    console.error("Rate-limit table prune error:", err);
+  }
+}
+
 function getPool(): Pool {
   if (!globalThis.__portfolioPgPool) {
     // Vercel can retain a stale unprefixed POSTGRES_URL after a
@@ -206,6 +234,7 @@ export async function consumeSubmissionRateLimit(
   windowSeconds: number
 ): Promise<{ allowed: boolean; retryAfterSec: number }> {
   await ensureSchema();
+  await pruneExpiredRateLimitRows();
   const result = await getPool().query(
     `INSERT INTO testimonial_submission_limits
        (rate_key, window_started_at, attempt_count)
@@ -246,6 +275,7 @@ export async function consumeLoginRateLimit(
   windowSeconds: number
 ): Promise<{ allowed: boolean; retryAfterSec: number }> {
   await ensureSchema();
+  await pruneExpiredRateLimitRows();
   const result = await getPool().query(
     `INSERT INTO admin_login_limits
        (rate_key, window_started_at, attempt_count)

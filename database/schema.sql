@@ -32,3 +32,17 @@ UPDATE testimonials
 CREATE INDEX IF NOT EXISTS testimonials_approved_order_idx
   ON testimonials (approved_at ASC, created_at ASC, id ASC)
   WHERE status = 'approved';
+
+CREATE TABLE IF NOT EXISTS testimonial_submission_limits (
+  rate_key TEXT PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL,
+  attempt_count INTEGER NOT NULL CHECK (attempt_count >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS admin_login_limits (
+  rate_key TEXT PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL,
+  attempt_count INTEGER NOT NULL CHECK (attempt_count >= 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

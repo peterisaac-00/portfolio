@@ -53,6 +53,8 @@ export interface NewTestimonialInput {
   message: string;
   website?: string;
   formStartedAt?: number;
+  /** Cloudflare Turnstile token from the widget on /feedback. */
+  turnstileToken: string;
 }
 
 /** Thrown for non-2xx API responses. `status` lets callers

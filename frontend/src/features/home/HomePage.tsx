@@ -595,7 +595,7 @@ function About() {
             {stats.map((s, i) => (
                 <div
                   key={s.label}
-                  className="reveal reveal-x stat-card p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50"
+                  className="reveal reveal-x stat-card p-5 rounded-2xl bg-white dark:bg-gray-950 shadow-sm border border-green-100/80 dark:border-slate-800 dark:hover:border-emerald-500/50"
                   data-visible={visible}
                   style={{
                     "--reveal-x": "-60px",

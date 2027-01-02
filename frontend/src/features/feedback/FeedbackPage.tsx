@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { ApiError, submitTestimonial } from "../../services/testimonials";
+import TurnstileWidget from "./TurnstileWidget";
 
 /* ────────────────────────────────────────────
    /feedback — private, unlisted client feedback page.
@@ -285,6 +286,9 @@ export default function FeedbackPage() {
   const [message, setMessage] = useState("");
   const [permission, setPermission] = useState(false);
   const [website, setWebsite] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [turnstileLoadError, setTurnstileLoadError] = useState(false);
   const formStartedAtRef = useRef<number | null>(null);
   const [touched, setTouched] = useState({
     name: false,
@@ -401,13 +405,18 @@ export default function FeedbackPage() {
   const permissionError = !permission
     ? "Please confirm you're happy for your feedback to be displayed."
     : null;
+  const verificationError =
+    turnstileToken.trim().length === 0
+      ? "Please complete the verification."
+      : null;
 
   const isValid = !(
     nameError ||
     ratingsError ||
     recommendError ||
     messageError ||
-    permissionError
+    permissionError ||
+    verificationError
   );
 
   const touch = (field: keyof typeof touched) =>
@@ -456,9 +465,14 @@ export default function FeedbackPage() {
           message: message.trim(),
           website,
           formStartedAt,
+          turnstileToken,
         });
         setSubmitted(true);
       } catch (err) {
+        // Turnstile tokens are short-lived and single-use; reset the widget
+        // so the user gets a fresh token for their next attempt.
+        setTurnstileToken("");
+        setTurnstileResetKey((k) => k + 1);
         setSubmitError(
           err instanceof ApiError && err.message
             ? err.message
@@ -814,8 +828,31 @@ export default function FeedbackPage() {
           </div>
         </Reveal>
 
-        {/* 7–8. Submit + helper */}
+        {/* 7. Human verification */}
         <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.6}>
+          <div>
+            <TurnstileWidget
+              resetKey={turnstileResetKey}
+              onVerify={(token) => {
+                setTurnstileToken(token);
+                setTurnstileLoadError(false);
+              }}
+              onExpire={() => setTurnstileToken("")}
+              onLoadError={() => {
+                setTurnstileToken("");
+                setTurnstileLoadError(true);
+              }}
+            />
+            {turnstileLoadError && (
+              <p className="mt-2 text-xs font-mono" role="alert" style={errorStyle}>
+                Verification couldn&apos;t load. Please refresh the page and try again.
+              </p>
+            )}
+          </div>
+        </Reveal>
+
+        {/* 8–9. Submit + helper */}
+        <Reveal active={expanded} delay={reduceMotion ? 0 : CONTENT_DELAY_S + 0.7}>
           <div className="pt-2">
             <button
               type="submit"
