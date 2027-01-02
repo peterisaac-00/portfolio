@@ -449,8 +449,10 @@ function Navigation() {
           gridTemplateRows: menuOpen ? "1fr" : "0fr",
           opacity: menuOpen ? 1 : 0,
         }}
-        className={`md:hidden grid overflow-hidden bg-white/95 dark:bg-gray-950/95 backdrop-blur-lg transition-[grid-template-rows,opacity] duration-300 ease-out ${
-          menuOpen ? "border-t border-green-100 dark:border-green-900" : ""
+        className={`md:hidden grid overflow-hidden bg-white/95 dark:bg-gray-950/95 transition-[grid-template-rows,opacity] duration-300 ease-out ${
+          menuOpen
+            ? "border-t border-green-100 dark:border-green-900 backdrop-blur-lg"
+            : ""
         }`}
       >
         <div className="overflow-hidden min-h-0">
@@ -882,18 +884,27 @@ interface Project {
   paragraphs?: string[];
 }
 
+/* Card + modal share the same sizes string so the browser selects the same
+   responsive file in both places and the modal reuses the cached/decoded
+   card image instead of downloading another candidate on open. */
+const PROJECT_PREVIEW_SIZES = "(max-width: 640px) 100vw, 620px";
+
 function ProjectPicture({
   image,
   alt,
   sizes,
   className,
   loading = "lazy",
+  decoding = "async",
+  fetchPriority,
 }: {
   image: string | ResponsiveImage;
   alt: string;
   sizes: string;
   className: string;
   loading?: "lazy" | "eager";
+  decoding?: "async" | "sync" | "auto";
+  fetchPriority?: "high" | "low" | "auto";
 }) {
   if (typeof image === "string") {
     return (
@@ -902,7 +913,8 @@ function ProjectPicture({
         alt={alt}
         className={className}
         loading={loading}
-        decoding="async"
+        decoding={decoding}
+        fetchPriority={fetchPriority}
       />
     );
   }
@@ -920,7 +932,8 @@ function ProjectPicture({
         alt={alt}
         className={className}
         loading={loading}
-        decoding="async"
+        decoding={decoding}
+        fetchPriority={fetchPriority}
       />
     </picture>
   );
@@ -1002,15 +1015,35 @@ function ProjectModal({
   onClose: () => void;
 }) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    // Fallback in case animationend does not fire (e.g. interrupted styles).
+    closeTimerRef.current = window.setTimeout(onClose, 400);
+  }, [onClose]);
+
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    },
+    []
+  );
 
   // Close on Escape key
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") requestClose();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  }, [requestClose]);
 
   // Prevent body scroll when modal is open
   useEffect(() => {
@@ -1022,12 +1055,27 @@ function ProjectModal({
     };
   }, []);
 
+  const handlePanelAnimationEnd = (
+    e: React.AnimationEvent<HTMLDivElement>
+  ) => {
+    if (!closing || e.target !== e.currentTarget) return;
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    onClose();
+  };
+
   return (
-    <div className="modal-fade-enter fixed inset-0 z-[100] flex items-center justify-center p-4">
-      {/* Backdrop */}
+    <div
+      className={`${closing ? "modal-fade-exit" : "modal-fade-enter"} fixed inset-0 z-[100] flex items-center justify-center p-4`}
+    >
+      {/* Backdrop: solid translucent tint instead of a full-screen
+          backdrop-filter, which forced the compositor to re-blur the whole
+          page every frame while the panel animated. */}
       <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
+        className="absolute inset-0 bg-black/70"
+        onClick={requestClose}
       />
 
       {/* On phones the preview leads the reading flow; at desktop widths the
@@ -1036,14 +1084,17 @@ function ProjectModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="project-modal-title"
-        className="modal-panel-enter relative z-10 grid h-[min(780px,calc(100vh-32px))] w-[94vw] max-w-[1180px] grid-cols-1 grid-rows-[42%_58%] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] shadow-2xl shadow-black/30 sm:h-[min(780px,86vh)] sm:grid-cols-[minmax(0,1.12fr)_minmax(320px,.88fr)] sm:grid-rows-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(380px,.88fr)]"
+        onAnimationEnd={handlePanelAnimationEnd}
+        className={`${closing ? "modal-panel-exit" : "modal-panel-enter"} relative z-10 grid h-[min(780px,calc(100vh-32px))] w-[94vw] max-w-[1180px] grid-cols-1 grid-rows-[42%_58%] overflow-hidden rounded-[24px] border border-white/10 bg-[#064e3b] shadow-2xl shadow-black/30 sm:h-[min(780px,86vh)] sm:grid-cols-[minmax(0,1.12fr)_minmax(320px,.88fr)] sm:grid-rows-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(380px,.88fr)]`}
       >
         <div className="relative min-w-0 overflow-hidden bg-[#031c15] p-3 sm:p-4 lg:p-5">
           <ProjectPicture
             image={project.image}
             alt={`${project.name} project preview`}
-            sizes="(max-width: 640px) 94vw, 620px"
+            sizes={PROJECT_PREVIEW_SIZES}
             loading="eager"
+            decoding="sync"
+            fetchPriority="high"
             className="block h-full w-full rounded-xl object-contain shadow-[0_20px_50px_rgba(0,0,0,0.28)]"
           />
           <div
@@ -1057,7 +1108,7 @@ function ProjectModal({
         >
           <button
             ref={closeButtonRef}
-            onClick={onClose}
+            onClick={requestClose}
             className="absolute z-20 right-4 top-4 grid h-10 w-10 place-items-center rounded-full border border-white/[0.12] bg-white/[0.06] text-[#f3f4f6] transition-colors hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-green-400 lg:right-[18px] lg:top-[18px]"
             aria-label="Close project details"
           >
@@ -1200,7 +1251,7 @@ function Projects() {
                       <ProjectPicture
                         image={p.image}
                         alt=""
-                        sizes="(max-width: 640px) 100vw, 430px"
+                        sizes={PROJECT_PREVIEW_SIZES}
                         className="h-full w-full object-cover"
                       />
                     )}
@@ -1249,8 +1300,8 @@ function Projects() {
                   } as CSSProperties}
                   className={
                     locked
-                      ? "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-default pointer-events-none select-none"
-                      : "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] backdrop-blur-sm dark:border-white/[0.07] dark:bg-white/[0.04] cursor-pointer"
+                      ? "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] dark:border-white/[0.07] dark:bg-white/[0.04] cursor-default pointer-events-none select-none"
+                      : "reveal group relative overflow-hidden rounded-[22px] border border-emerald-900/10 bg-white/70 shadow-[0_10px_30px_-24px_rgba(6,78,59,0.45)] dark:border-white/[0.07] dark:bg-white/[0.04] cursor-pointer"
                   }
                 >
                   {locked ? (
@@ -1310,9 +1361,6 @@ function Projects() {
                     <div
                       className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl pointer-events-none"
                       style={{
-                        backdropFilter: "blur(var(--lock-overlay-blur, 1.5px))",
-                        WebkitBackdropFilter:
-                          "blur(var(--lock-overlay-blur, 1.5px))",
                         background: "var(--lock-overlay-bg, rgba(10, 25, 20, 0.15))",
                         border: "1px solid var(--lock-overlay-border, rgba(255,255,255,0.08))",
                       }}
